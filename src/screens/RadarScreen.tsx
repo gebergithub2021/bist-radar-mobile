@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -68,13 +69,22 @@ export default function RadarScreen ({ navigation,}:Props){
   }
 
   if (error && candidates.length === 0) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorTitle}>Bağlantı hatası</Text>
-        <Text style={styles.errorText}>{error}</Text>
-      </View>
-    );
-  }
+  return (
+    <View style={styles.center}>
+      <Text style={styles.errorTitle}>Bağlantı hatası</Text>
+      <Text style={styles.errorText}>{error}</Text>
+
+      <Pressable
+        style={styles.strategyButton}
+        onPress={() => navigation.navigate("StrategyBuilder")}
+      >
+        <Text style={styles.strategyButtonText}>
+          + Strateji Oluştur
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
 
   return (
     <View style={styles.container}>
@@ -83,6 +93,17 @@ export default function RadarScreen ({ navigation,}:Props){
         <Text style={styles.subtitle}>
           BIST 100 Teknik Radar
         </Text>
+
+        
+        <Pressable
+          style={styles.strategyButton}
+          onPress={() => navigation.navigate("StrategyBuilder")}
+        >
+        <Text style={styles.strategyButtonText}>
+          + Strateji Oluştur
+        </Text>
+        </Pressable>
+
 
         <View style={styles.summary}>
           <Text style={styles.summaryText}>
@@ -189,6 +210,23 @@ const styles = StyleSheet.create({
     fontSize: 15,
     marginTop: 4,
   },
+
+  
+  strategyButton: {
+    backgroundColor: "#2563EB",
+    paddingVertical: 14,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    marginTop: 20,
+    alignItems: "center",
+  },
+
+  strategyButtonText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
+  },
+
 
   summary: {
     flexDirection: "row",

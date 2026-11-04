@@ -1,3 +1,4 @@
+
 export type RootStackParamList = {
   Radar: undefined;
 
@@ -8,4 +9,6 @@ export type RootStackParamList = {
   FundamentalDetail: {
     symbol: string;
   };
+
+  StrategyBuilder: undefined;
 };
