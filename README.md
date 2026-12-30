@@ -6,6 +6,17 @@ centralized API requests, preserved radar and analysis screens, and an initial
 read-only news screen. The strategy screen currently **validates** rules only;
 executing scans and richer dashboard/analysis designs are later packages.
 
+## Dashboard (package 2)
+
+The home screen shows the last successful BIST 100 radar scan from this
+app session, including the returned candidate count, minimum score and up to
+three highest technical scores. It does not trigger another expensive scan,
+claim live index quotes, or persist results across restarts. The timestamp is
+the time the client received the scan response, not an exchange quote time.
+The lightweight health and news requests are independent and refreshable.
+Previous results are explicitly marked when a reload fails. News previews use
+the existing publisher allowlist and attribution, with external article links.
+
 ## Local development
 
 From the mobile repository with Node.js 24.3 or newer in the 24.x line (recommended; React Native 0.88 also supports Node.js 22.13+ in the 22.x line or Node.js 26+):

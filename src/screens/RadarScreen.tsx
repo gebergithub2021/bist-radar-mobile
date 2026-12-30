@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -15,6 +15,8 @@ import { CandidateAnalysis } from "../models/analysis";
 import { router } from "expo-router";
 import { userErrorMessage } from "../api/transport";
 import { colors } from "../theme/tokens";
+import { parseRadarSummary } from "../models/dashboard";
+import { beginRadarScan, finishRadarScan } from "../state/radarSnapshot";
 
 export default function RadarScreen() {
   const [candidates, setCandidates] = useState<CandidateAnalysis[]>([]);
@@ -24,41 +26,44 @@ export default function RadarScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
 
-  async function loadCandidates(isRefresh = false) {
+  const currentScan = useRef<number | null>(null);
+  const loadCandidates = useCallback(async (isRefresh = false) => {
+    const scanId = beginRadarScan();
+    currentScan.current = scanId;
     try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
+      setRefreshing(isRefresh);
+      setLoading(!isRefresh);
       setError("");
-
       const response = await getBist100Analysis();
-
+      if (currentScan.current !== scanId) return;
+      const summary = parseRadarSummary(response, Date.now());
+      finishRadarScan(scanId, summary);
       setCandidates(response.results);
       setMinimumScore(response.minimum_score);
     } catch (err) {
+      if (currentScan.current !== scanId) return;
+      finishRadarScan(scanId, null);
       setError(userErrorMessage(err, "Radar verileri alınamadı."));
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (currentScan.current === scanId) {
+        currentScan.current = null;
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
-  }
+  }, []);
+
+  const cancelScan = useCallback(() => {
+    const id = currentScan.current;
+    currentScan.current = null;
+    if (id !== null) finishRadarScan(id, null);
+  }, []);
 
   useEffect(() => {
     let active = true;
-    getBist100Analysis().then((response) => {
-      if (!active) return;
-      setCandidates(response.results);
-      setMinimumScore(response.minimum_score);
-    }).catch((err) => {
-      if (active) setError(userErrorMessage(err, "Radar verileri alınamadı."));
-    }).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => { active = false; };
-  }, []);
+    void Promise.resolve().then(() => { if (active) void loadCandidates(); });
+    return () => { active = false; cancelScan(); };
+  }, [loadCandidates, cancelScan]);
 
   if (loading) {
     return (
