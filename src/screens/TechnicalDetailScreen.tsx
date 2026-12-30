@@ -1,402 +1,51 @@
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { userErrorMessage } from "../api/transport";
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { getStockDetail } from "../api/client";
+import ScreenState from "../components/ScreenState";
+import StockDetailHeader from "../components/StockDetailHeader";
+import { MetricGrid, Panel, ScaleBar, SignedBars } from "../components/DetailPanels";
+import { useStockDetail } from "../hooks/useStockDetail";
+import { parseTechnicalDetail, formatMetric } from "../models/stockDetailView";
+import { colors, radius, spacing } from "../theme/tokens";
 
-import {getStockDetail} from "../api/client";
-import { ScanItem } from "../models/scan";
+const loadTechnical = async (symbol: string) => parseTechnicalDetail(await getStockDetail(symbol), symbol);
+const metric = (label: string, value: number | null, suffix = "", digits = 2) => ({ label, value: formatMetric(value, suffix, digits) });
+
 export default function TechnicalDetailScreen({ symbol }: { symbol: string }) {
-
-  const [stock, setStock] = useState<ScanItem | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let current = true;
-    async function loadStock() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await getStockDetail(symbol);
-        if (current) setStock(response);
-      } catch (err) {
-        if (current) setError(userErrorMessage(err, "Hisse detayları alınamadı."));
-      } finally {
-        if (current) setLoading(false);
-      }
-    }
-
-    loadStock();
-    return () => { current = false; };
-  }, [symbol]);
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.loadingText}>
-          {symbol} analiz ediliyor...
-        </Text>
-      </View>
-    );
-  }
-
-  if (error || !stock) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorTitle}>Veri alınamadı</Text>
-        <Text style={styles.errorText}>{error}</Text>
-      </View>
-    );
-  }
-
-  const technical = stock.technical;
-
-  return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
-      <View style={styles.hero}>
-        <View>
-          <Text style={styles.symbol}>{stock.symbol}</Text>
-          <Text style={styles.rating}>{stock.rating}</Text>
-        </View>
-
-        <View style={styles.scoreContainer}>
-          <Text style={styles.scoreLabel}>Teknik Skor</Text>
-          <Text style={styles.score}>{stock.score}</Text>
-        </View>
-      </View>
-
-      <Text style={styles.price}>
-        {technical.close.toFixed(2)} ₺
-      </Text>
-
-      <Text style={styles.sectionTitle}>Teknik Göstergeler</Text>
-
-      <View style={styles.grid}>
-        <Metric
-          label="RSI (14)"
-          value={technical.rsi14.toFixed(1)}
-        />
-
-        <Metric
-          label="ADX (14)"
-          value={technical.adx14.toFixed(1)}
-        />
-
-        <Metric
-          label="SMA (20)"
-          value={technical.sma20.toFixed(2)}
-        />
-
-        <Metric
-          label="MACD"
-          value={technical.macd.toFixed(2)}
-        />
-
-        <Metric
-          label="MACD Signal"
-          value={technical.signal.toFixed(2)}
-        />
-
-        <Metric
-          label="Histogram"
-          value={technical.histogram.toFixed(2)}
-        />
-
-        <Metric
-          label="Hacim Oranı"
-          value={technical.volume_ratio.toFixed(2)}
-        />
-
-        <Metric
-          label="Momentum 5"
-          value={technical.momentum5.toFixed(2)}
-        />
-
-        <Metric
-          label="Momentum 20"
-          value={technical.momentum20.toFixed(2)}
-        />
-
-        <Metric
-          label="ATR %"
-          value={technical.atr_percent.toFixed(2)}
-        />
-
-        <Metric
-          label="52H Pozisyon"
-          value={technical.position_52w.toFixed(1)}
-        />
-
-        <Metric
-          label="52H Zirve Uzaklığı"
-          value={technical.high_52w_distance.toFixed(1)}
-        />
-      </View>
-
-      <Text style={styles.sectionTitle}>Skor Dağılımı</Text>
-
-      <View style={styles.scoreCard}>
-        <ScoreRow label="SMA" value={stock.scores.sma} />
-        <ScoreRow label="RSI" value={stock.scores.rsi} />
-        <ScoreRow label="MACD" value={stock.scores.macd} />
-
-        <View style={styles.scoreDivider} />
-
-        <ScoreRow
-          label="Toplam"
-          value={stock.scores.total}
-          strong
-        />
-      </View>
-
-      {stock.kap.has_news && (
-        <>
-          <Text style={styles.sectionTitle}>KAP</Text>
-
-          <View style={styles.kapCard}>
-            <Text style={styles.kapBadge}>KAP HABERİ</Text>
-            <Text style={styles.kapTitle}>
-              {stock.kap.title}
-            </Text>
-            <Text style={styles.kapImportance}>
-              Önem: {stock.kap.importance}
-            </Text>
-          </View>
-        </>
-      )}
-    </ScrollView>
-  );
-}
-
-function Metric({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <View style={styles.metric}>
-      <Text style={styles.metricLabel}>{label}</Text>
-      <Text style={styles.metricValue}>{value}</Text>
+  const state = useStockDetail(symbol, loadTechnical);
+  const stock = state.data;
+  if (!stock) return <ScreenState title={state.busy ? "Teknik analiz yükleniyor" : "Teknik analiz alınamadı"} description={state.error || symbol} loading={state.busy} onRetry={state.busy ? undefined : state.refresh} />;
+  const t = stock.technical;
+  return <ScrollView style={styles.page} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={state.busy} onRefresh={state.refresh} tintColor={colors.primary} />}>
+    <StockDetailHeader symbol={symbol} kind="technical" score={stock.score + "/100"} subtitle={stock.rating ? "Model sınıfı: " + stock.rating : "Model sınıfı yok"} receivedAt={state.receivedAt} busy={state.busy} error={state.error} refresh={state.refresh} />
+    <View style={styles.priceCard}>
+      <Text style={styles.caption}>Son kapanış</Text><Text style={styles.price}>{formatMetric(t.close, " ₺")}</Text>
+      <Text style={styles.caption}>SMA 20: {formatMetric(t.sma20, " ₺")}</Text>
+      <Text style={styles.caption}>Canlı fiyat veya tarihsel fiyat serisi değildir.</Text>
     </View>
-  );
+    <Panel title="52 haftalık konum" description="API'nin bildirdiği 52 haftalık aralık içindeki konum.">
+      <ScaleBar label="Aralık içindeki konum (%)" value={t.position_52w} max={100} />
+      <MetricGrid rows={[metric("Zirveye uzaklık", t.high_52w_distance, "%", 1), metric("ATR / fiyat", t.atr_percent, "%")]} />
+    </Panel>
+    <Panel title="Momentum" description="Aynı ölçekli yüzde değişimleri; zaman serisi değildir.">
+      <SignedBars rows={[{ label: "5 işlem günü", value: t.momentum5 }, { label: "20 işlem günü", value: t.momentum20 }]} format={(v) => formatMetric(v, "%")} />
+    </Panel>
+    <Panel title="Teknik göstergeler">
+      <MetricGrid rows={[metric("RSI 14", t.rsi14, "", 1), metric("ADX 14", t.adx14, "", 1), metric("SMA 20", t.sma20, " ₺"), metric("MACD", t.macd), metric("MACD sinyal", t.signal), metric("Histogram", t.histogram), metric("Hacim oranı", t.volume_ratio, "×"), metric("ATR 14", t.atr14), metric("ATR / fiyat", t.atr_percent, "%"), metric("52H konum", t.position_52w, "%", 1)]} />
+    </Panel>
+    <Panel title="Teknik skor dağılımı">
+      {stock.scores ? <><ScaleBar label="SMA" value={stock.scores.sma} max={30} /><ScaleBar label="RSI" value={stock.scores.rsi} max={30} /><ScaleBar label="MACD" value={stock.scores.macd} max={40} /><ScaleBar label="Toplam" value={stock.scores.total} max={100} /></> : <Text style={styles.caption}>Skor dağılımı eksik veya tutarsız.</Text>}
+    </Panel>
+    <Panel title="KAP bildirimi">
+      <Text style={styles.body}>{stock.kap.status === "news" ? stock.kap.title ?? "Bildirim başlığı alınamadı." : stock.kap.status === "unavailable" ? "KAP servisine ulaşılamıyor." : stock.kap.status === "none" ? "KAP bildirimi gösterilmiyor." : "KAP durumu bilinmiyor."}</Text>
+      {stock.kap.importance ? <Text style={styles.caption}>Önem: {stock.kap.importance}</Text> : null}
+    </Panel>
+  </ScrollView>;
 }
-
-function ScoreRow({
-  label,
-  value,
-  strong = false,
-}: {
-  label: string;
-  value: number;
-  strong?: boolean;
-}) {
-  return (
-    <View style={styles.scoreRow}>
-      <Text
-        style={[
-          styles.scoreRowLabel,
-          strong && styles.strong,
-        ]}
-      >
-        {label}
-      </Text>
-
-      <Text
-        style={[
-          styles.scoreRowValue,
-          strong && styles.strong,
-        ]}
-      >
-        {value}
-      </Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0B1020",
-  },
-
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-
-  center: {
-    flex: 1,
-    backgroundColor: "#0B1020",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-
-  loadingText: {
-    color: "#CBD5E1",
-    marginTop: 16,
-    fontSize: 16,
-  },
-
-  errorTitle: {
-    color: "#F87171",
-    fontSize: 20,
-    fontWeight: "700",
-  },
-
-  errorText: {
-    color: "#CBD5E1",
-    marginTop: 8,
-  },
-
-  hero: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  symbol: {
-    color: "#FFFFFF",
-    fontSize: 34,
-    fontWeight: "800",
-  },
-
-  rating: {
-    color: "#94A3B8",
-    fontSize: 15,
-    marginTop: 3,
-  },
-
-  scoreContainer: {
-    alignItems: "flex-end",
-  },
-
-  scoreLabel: {
-    color: "#94A3B8",
-    fontSize: 12,
-  },
-
-  score: {
-    color: "#4ADE80",
-    fontSize: 34,
-    fontWeight: "800",
-  },
-
-  price: {
-    color: "#E2E8F0",
-    fontSize: 22,
-    fontWeight: "700",
-    marginTop: 20,
-  },
-
-  sectionTitle: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 30,
-    marginBottom: 12,
-  },
-
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-  },
-
-  metric: {
-    width: "48%",
-    backgroundColor: "#151B2D",
-    borderWidth: 1,
-    borderColor: "#252D42",
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-  },
-
-  metricLabel: {
-    color: "#64748B",
-    fontSize: 12,
-  },
-
-  metricValue: {
-    color: "#E2E8F0",
-    fontSize: 17,
-    fontWeight: "700",
-    marginTop: 6,
-  },
-
-  scoreCard: {
-    backgroundColor: "#151B2D",
-    borderWidth: 1,
-    borderColor: "#252D42",
-    borderRadius: 14,
-    padding: 16,
-  },
-
-  scoreRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginVertical: 7,
-  },
-
-  scoreRowLabel: {
-    color: "#94A3B8",
-    fontSize: 15,
-  },
-
-  scoreRowValue: {
-    color: "#E2E8F0",
-    fontSize: 15,
-  },
-
-  strong: {
-    color: "#4ADE80",
-    fontWeight: "800",
-  },
-
-  scoreDivider: {
-    height: 1,
-    backgroundColor: "#252D42",
-    marginVertical: 7,
-  },
-
-  kapCard: {
-    backgroundColor: "#151B2D",
-    borderWidth: 1,
-    borderColor: "#252D42",
-    borderRadius: 14,
-    padding: 16,
-  },
-
-  kapBadge: {
-    color: "#F59E0B",
-    fontSize: 12,
-    fontWeight: "800",
-  },
-
-  kapTitle: {
-    color: "#E2E8F0",
-    fontSize: 15,
-    fontWeight: "600",
-    marginTop: 8,
-    lineHeight: 21,
-  },
-
-  kapImportance: {
-    color: "#94A3B8",
-    fontSize: 13,
-    marginTop: 8,
-  },
+  page: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
+  priceCard: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
+  caption: { color: colors.subtle, fontSize: 12, lineHeight: 18 },
+  price: { color: colors.text, fontSize: 34, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  body: { color: colors.text, fontSize: 14, lineHeight: 21 },
 });

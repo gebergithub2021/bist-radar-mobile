@@ -30,6 +30,20 @@ metrics render as unavailable rather than zero. The KAP NONE status does not
 imply a verified absence of disclosures: the service may be disabled.
 A returned fundamental score alone does not establish complete financial data.
 
+## Stock details (package 4)
+
+Technical and fundamental tabs share a common header, manual retry and
+pull-to-refresh. A response must match the requested stock symbol; invalid
+optional metrics remain unavailable. A failed refresh keeps the last successful
+response for that symbol and labels it as previous. Technical charts visualize
+the returned 52-week position, signed 5/20-session momentum, and validated
+weighted-score components. Fundamental charts display the returned growth
+rates and compare revenue/net profit only for matching annual period dates and
+nonmissing values, with signed bars sharing one zero baseline per chart.
+The backend does not currently expose historical OHLC price series or their
+timestamps: no candlestick, line chart, or fabricated time series is included.
+Period labels do not guarantee accounting or inflation-adjustment comparability.
+
 ## Local development
 
 From the mobile repository with Node.js 24.3 or newer in the 24.x line (recommended; React Native 0.88 also supports Node.js 22.13+ in the 22.x line or Node.js 26+):

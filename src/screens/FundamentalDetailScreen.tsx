@@ -1,383 +1,51 @@
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-import { userErrorMessage } from "../api/transport";
-
+import { RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 import { getFundamentals } from "../api/client";
-import { FundamentalResponse } from "../models/fundamentals";
+import ScreenState from "../components/ScreenState";
+import StockDetailHeader from "../components/StockDetailHeader";
+import { MetricGrid, MetricRows, Panel, ScaleBar, SignedBars } from "../components/DetailPanels";
+import { useStockDetail } from "../hooks/useStockDetail";
+import { parseFundamentalDetail, comparablePeriods, formatMetric, formatMoney } from "../models/stockDetailView";
+import { colors, spacing } from "../theme/tokens";
+
+const loadFundamental = async (symbol: string) => parseFundamentalDetail(await getFundamentals(symbol), symbol);
+const metric = (label: string, value: number | null, suffix = "", digits = 2) => ({ label, value: formatMetric(value, suffix, digits) });
+const money = (label: string, value: number | null) => ({ label, value: formatMoney(value) });
+
 export default function FundamentalDetailScreen({ symbol }: { symbol: string }) {
-
-  const [fundamentals, setFundamentals] =
-    useState<FundamentalResponse | null>(null);
-
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    let current = true;
-    async function loadFundamentals() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await getFundamentals(symbol);
-        if (current) setFundamentals(response);
-      } catch (err) {
-        if (current) setError(userErrorMessage(err, "Temel analiz verileri alınamadı."));
-      } finally {
-        if (current) setLoading(false);
-      }
-    }
-
-    loadFundamentals();
-    return () => { current = false; };
-  }, [symbol]);
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.loadingText}>
-          {symbol} temel analizi yükleniyor...
-        </Text>
-      </View>
-    );
-  }
-
-  if (error || !fundamentals) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.errorTitle}>
-          Veri alınamadı
-        </Text>
-        <Text style={styles.errorText}>{error}</Text>
-      </View>
-    );
-  }
-
-  const analysis = fundamentals.analysis;
-  const valuation = fundamentals.valuation;
-
-  return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-    >
-      <View style={styles.hero}>
-        <View>
-          <Text style={styles.symbol}>
-            {fundamentals.symbol}
-          </Text>
-          <Text style={styles.period}>
-            Dönem: {fundamentals.period_end ?? "—"}
-          </Text>
-        </View>
-
-        <View style={styles.scoreContainer}>
-          <Text style={styles.scoreLabel}>
-            Temel Skor
-          </Text>
-          <Text style={styles.score}>
-            {analysis.fundamental_score.toFixed(1)}
-          </Text>
-        </View>
-      </View>
-
-        <Text style={styles.sectionTitle}>
-        Değerleme
-        </Text>
-
-        <View style={styles.card}>
-        <Row label="Piyasa Değeri" value={formatMoney(valuation.market_cap)}/>
-
-        <Row label="F/K" value={formatRatio(valuation.pe_ratio)}/>
-
-        <Row label="PD/DD" value={formatRatio(valuation.price_to_book)}/>
-
-        <Row label="FD/Satış" value={formatRatio(valuation.ev_to_sales)}/>
-        <Row label="FD/FAVÖK" value={formatRatio(valuation.ev_to_ebitda)}/>
-        </View>
-
-      <Text style={styles.sectionTitle}>
-        Kârlılık ve Büyüme
-      </Text>
-
-      <View style={styles.card}>
-        <Row label="ROE" value={formatPercent(analysis.roe)} />
-        <Row
-          label="TTM ROE"
-          value={formatPercent(analysis.roe_ttm)}
-        />
-        <Row
-          label="Net Marj"
-          value={formatPercent(analysis.net_margin)}
-        />
-        <Row
-          label="Ciro Büyümesi"
-          value={formatPercent(analysis.revenue_growth)}
-        />
-        <Row
-          label="Net Kâr Büyümesi"
-          value={formatPercent(analysis.net_income_growth)}
-        />
-
-        {analysis.interest_income_growth !== null && (
-          <Row
-            label="Faiz Geliri Büyümesi"
-            value={formatPercent(
-              analysis.interest_income_growth
-            )}
-          />
-        )}
-      </View>
-
-      <Text style={styles.sectionTitle}>
-        Borçluluk
-      </Text>
-
-      <View style={styles.card}>
-        <Row
-          label="Borç / Özsermaye"
-          value={formatNumber(analysis.debt_to_equity)}
-        />
-        <Row
-          label="Net Borç"
-          value={formatMoney(analysis.net_debt)}
-        />
-      </View>
-
-      <Text style={styles.sectionTitle}>
-        Finansal Özet
-      </Text>
-
-      <View style={styles.card}>
-        <Row
-          label="Hasılat"
-          value={formatMoney(fundamentals.revenue)}
-        />
-        <Row
-          label="Net Kâr"
-          value={formatMoney(fundamentals.net_income)}
-        />
-        <Row
-          label="TTM Net Kâr"
-          value={formatMoney(fundamentals.ttm_net_income)}
-        />
-        <Row
-          label="Toplam Varlık"
-          value={formatMoney(fundamentals.total_assets)}
-        />
-        <Row
-          label="Özsermaye"
-          value={formatMoney(fundamentals.total_equity)}
-        />
-        <Row
-          label="Toplam Borç"
-          value={formatMoney(fundamentals.total_debt)}
-        />
-        <Row
-          label="Nakit"
-          value={formatMoney(fundamentals.cash)}
-        />
-      </View>
-
-      <Text style={styles.sectionTitle}>
-        Dönem Karşılaştırması
-      </Text>
-
-      <View style={styles.card}>
-        <Row
-          label="Güncel Dönem"
-          value={fundamentals.period_end ?? "—"}
-        />
-        <Row
-          label="Önceki Dönem"
-          value={fundamentals.previous_period_end ?? "—"}
-        />
-        <Row
-          label="Önceki Hasılat"
-          value={formatMoney(fundamentals.previous_revenue)}
-        />
-        <Row
-          label="Önceki Net Kâr"
-          value={formatMoney(
-            fundamentals.previous_net_income
-          )}
-        />
-      </View>
-    </ScrollView>
-  );
+  const state = useStockDetail(symbol, loadFundamental);
+  const stock = state.data;
+  if (!stock) return <ScreenState title={state.busy ? "Temel analiz yükleniyor" : "Temel analiz alınamadı"} description={state.error || symbol} loading={state.busy} onRetry={state.busy ? undefined : state.refresh} />;
+  const { analysis: a, valuation: v, financial: f } = stock;
+  const comparable = comparablePeriods(stock.periodEnd, stock.previousPeriodEnd);
+  return <ScrollView style={styles.page} contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={state.busy} onRefresh={state.refresh} tintColor={colors.primary} />}>
+    <StockDetailHeader symbol={symbol} kind="fundamental" score={formatMetric(a.fundamental_score, a.fundamental_score === null ? "" : "/100", 1)} subtitle={"Finansal dönem: " + (stock.periodEnd ?? "—")} receivedAt={state.receivedAt} busy={state.busy} error={state.error} refresh={state.refresh} />
+    <Panel title="Temel skor" description="Backend'in bildirdiği skor; finansal verilerin tam olduğunu garanti etmez.">
+      <ScaleBar label="Toplam" value={a.fundamental_score} max={100} />
+    </Panel>
+    <Panel title="Değerleme">
+      <MetricGrid rows={[money("Piyasa değeri", v.market_cap), metric("F/K", v.pe_ratio), metric("PD/DD", v.price_to_book), metric("FD / Satış", v.ev_to_sales), metric("FD / FAVÖK", v.ev_to_ebitda)]} />
+    </Panel>
+    <Panel title="Kârlılık ve büyüme">
+      <MetricGrid rows={[metric("ROE", a.roe, "%", 1), metric("TTM ROE", a.roe_ttm, "%", 1), metric("Net marj", a.net_margin, "%", 1), metric("Faiz geliri büyümesi", a.interest_income_growth, "%", 1)]} />
+      <SignedBars rows={[{ label: "Ciro büyümesi", value: a.revenue_growth }, { label: "Net kâr büyümesi", value: a.net_income_growth }]} format={(value) => formatMetric(value, "%", 1)} />
+    </Panel>
+    <Panel title="Dönem karşılaştırması" description="Aynı yıl içi dönem sonlarına ait API değerleri; para birimi ve muhasebe karşılaştırılabilirliği kaynağa bağlıdır.">
+      <MetricRows rows={[{ label: "Güncel dönem", value: stock.periodEnd ?? "—" }, { label: "Önceki dönem", value: stock.previousPeriodEnd ?? "—" }]} />
+      {comparable && f.revenue !== null && f.previous_revenue !== null ? <><Text style={styles.label}>Hasılat</Text><SignedBars rows={[{ label: stock.previousPeriodEnd!, value: f.previous_revenue }, { label: stock.periodEnd!, value: f.revenue }]} format={formatMoney} /></> : <MetricRows rows={[money("Önceki hasılat", f.previous_revenue), money("Güncel hasılat", f.revenue)]} />}
+      {comparable && f.net_income !== null && f.previous_net_income !== null ? <><Text style={styles.label}>Net kâr</Text><SignedBars rows={[{ label: stock.previousPeriodEnd!, value: f.previous_net_income }, { label: stock.periodEnd!, value: f.net_income }]} format={formatMoney} /></> : <MetricRows rows={[money("Önceki net kâr", f.previous_net_income), money("Güncel net kâr", f.net_income)]} />}
+      {!comparable ? <Text style={styles.caption}>Eşleşen yıllık dönem tarihleri yok; karşılaştırma grafiği oluşturulmadı.</Text> : null}
+    </Panel>
+    <Panel title="Borçluluk">
+      <MetricRows rows={[metric("Borç / özsermaye", a.debt_to_equity), money("Net borç", a.net_debt)]} />
+    </Panel>
+    <Panel title="Finansal özet">
+      <MetricRows rows={[money("Hasılat", f.revenue), money("Net kâr", f.net_income), money("TTM net kâr", f.ttm_net_income), money("TTM FAVÖK", f.ttm_ebitda), money("Toplam varlık", f.total_assets), money("Özsermaye", f.total_equity), money("Toplam borç", f.total_debt), money("Nakit", f.cash)]} />
+    </Panel>
+  </ScrollView>;
 }
-
-function Row({
-  label,
-  value,
-}: {
-  label: string;
-  value: string;
-}) {
-  return (
-    <View style={styles.row}>
-      <Text style={styles.rowLabel}>{label}</Text>
-      <Text style={styles.rowValue}>{value}</Text>
-    </View>
-  );
-}
-
-function formatPercent(value: number | null): string {
-  if (value === null) {
-    return "—";
-  }
-
-  return `${value.toFixed(1)}%`;
-}
-
-function formatNumber(value: number | null): string {
-  if (value === null) {
-    return "—";
-  }
-
-  return value.toFixed(2);
-}
-
-function formatMoney(value: number | null): string {
-  if (value === null) {
-    return "—";
-  }
-
-  const absoluteValue = Math.abs(value);
-
-  if (absoluteValue >= 1_000_000_000) {
-    return `${(value / 1_000_000_000).toFixed(2)} Mr ₺`;
-  }
-
-  if (absoluteValue >= 1_000_000) {
-    return `${(value / 1_000_000).toFixed(2)} Mn ₺`;
-  }
-
-  if (absoluteValue >= 1_000) {
-    return `${(value / 1_000).toFixed(2)} Bin ₺`;
-  }
-
-  return `${value.toFixed(2)} ₺`;
-}
-
-function formatRatio(value: number | null): string {
-  if (value === null) {
-    return "—";
-  }
-
-  return value.toFixed(2);
-}
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#0B1020",
-  },
-
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-
-  center: {
-    flex: 1,
-    backgroundColor: "#0B1020",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-
-  loadingText: {
-    color: "#CBD5E1",
-    marginTop: 16,
-    fontSize: 16,
-  },
-
-  errorTitle: {
-    color: "#F87171",
-    fontSize: 20,
-    fontWeight: "700",
-  },
-
-  errorText: {
-    color: "#CBD5E1",
-    marginTop: 8,
-    textAlign: "center",
-  },
-
-  hero: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  symbol: {
-    color: "#FFFFFF",
-    fontSize: 34,
-    fontWeight: "800",
-  },
-
-  period: {
-    color: "#94A3B8",
-    fontSize: 13,
-    marginTop: 5,
-  },
-
-  scoreContainer: {
-    alignItems: "flex-end",
-  },
-
-  scoreLabel: {
-    color: "#94A3B8",
-    fontSize: 12,
-  },
-
-  score: {
-    color: "#4ADE80",
-    fontSize: 34,
-    fontWeight: "800",
-  },
-
-  sectionTitle: {
-    color: "#FFFFFF",
-    fontSize: 18,
-    fontWeight: "700",
-    marginTop: 30,
-    marginBottom: 12,
-  },
-
-  card: {
-    backgroundColor: "#151B2D",
-    borderWidth: 1,
-    borderColor: "#252D42",
-    borderRadius: 14,
-    padding: 16,
-  },
-
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: 9,
-  },
-
-  rowLabel: {
-    color: "#94A3B8",
-    fontSize: 14,
-    flex: 1,
-  },
-
-  rowValue: {
-    color: "#E2E8F0",
-    fontSize: 14,
-    fontWeight: "600",
-    textAlign: "right",
-  },
+  page: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
+  label: { color: colors.text, fontSize: 14, fontWeight: "700", marginTop: spacing.sm },
+  caption: { color: colors.subtle, fontSize: 12, lineHeight: 18 },
 });
