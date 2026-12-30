@@ -47,3 +47,29 @@ The Node tests exercise transport error mapping, time limits, endpoint
 validation, and news metadata/link validation. Typecheck and ESLint cover
 source code. Device navigation, network behavior and release configurations
 must still be verified on Android/iOS before publication.
+
+## Dependency security review (2026-12-30)
+
+The SDK 57 dependency tree was audited after the initial mobile foundation
+package. Compatible lockfile updates plus two narrowly scoped npm overrides
+reduced `npm audit` from 15 findings (2 critical, 6 high, 7 moderate) to 3 high
+findings (0 critical). `npm audit --omit=dev` likewise reports 3 high findings
+(previously 11). These counts reflect the registry at the time of review, not
+a permanent assurance of security.
+
+- `@expo/fingerprint` uses `minimatch@11.0.31`. Its existing named
+  `Minimatch` interface is exercised by a regression test.
+- `@expo/ngrok` uses `uuid@11.1.1` to keep the optional tunnel dependency;
+  the CommonJS v4 API is tested, but actual tunnel connectivity still needs
+  a device check. Revisit both overrides when upstream updates their ranges.
+- The remaining 3 high findings are one dependency chain:
+  Expo Router 57 → query-string 7 → decode-uri-component 0.2.2.
+  See GHSA-vcc3-ghjq-m6fr and GHSA-qr28-fpjm-wq7f. The fixed decoder is ESM,
+  while the installed query-string expects a callable CommonJS export.
+  The newer query-string major also has a different export interface than
+  the SDK 57 Router uses. Do not force an isolated Router upgrade or an Expo
+  downgrade. Resolve with a compatible upstream fix or a coordinated Expo
+  SDK upgrade; verify deep links and routes on Android/iOS before release.
+
+Run `npm audit` and `npm audit --omit=dev` again before release. The three
+remaining high findings are an open release blocker, not an accepted waiver.
