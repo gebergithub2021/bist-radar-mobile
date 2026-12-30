@@ -60,7 +60,7 @@ export default function News() {
     data={report.items}
     keyExtractor={(item) => item.url}
     refreshControl={<RefreshControl refreshing={busy} onRefresh={load} tintColor={colors.primary} />}
-    ListHeaderComponent={notice ? <Text style={styles.notice}>{notice}</Text> : null}
+    ListHeaderComponent={notice ? <Text style={styles.notice}>{notice}</Text> : undefined}
     ListEmptyComponent={<ScreenState title={empty} onRetry={load} />}
     renderItem={({ item }) => {
       const stale = Boolean(error) || report.sources.some((source) => source.source_id === item.source_id && source.status === "stale");

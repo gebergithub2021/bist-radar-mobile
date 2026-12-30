@@ -20,9 +20,11 @@ test("Expo ngrok retains the CommonJS UUID API with the patched dependency", () 
   assert.equal(uuid.validate(generated), true);
 });
 
-test("Expo Router keeps its CommonJS query-string interface", () => {
-  const routerRequire = createRequire(require.resolve("expo-router/package.json"));
-  const query = routerRequire("query-string");
-  assert.equal(query.stringify({ symbol: "THYAO", tab: "technical" }), "symbol=THYAO&tab=technical");
-  assert.equal(query.parse("symbol=THYAO").symbol, "THYAO");
+test("Expo Router no longer depends on the vulnerable query-string decoder chain", () => {
+  const router = require("expo-router/package.json");
+  const lock = require("../package-lock.json");
+  assert.equal(router.version.split(".")[0], "58");
+  assert.equal(Object.hasOwn(router.dependencies, "query-string"), false);
+  const packages = Object.keys(lock.packages);
+  assert.equal(packages.some((path) => path.endsWith("/decode-uri-component")), false);
 });

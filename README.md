@@ -1,6 +1,6 @@
 # BistRadarAI Mobile
 
-Expo SDK 57 / React Native / TypeScript. Development branch contains the
+Expo SDK 58 / React Native 0.88 / TypeScript. Development branch contains the
 first mobile foundation package: Expo Router, shared dark theme, five tabs,
 centralized API requests, preserved radar and analysis screens, and an initial
 read-only news screen. The strategy screen currently **validates** rules only;
@@ -8,7 +8,7 @@ executing scans and richer dashboard/analysis designs are later packages.
 
 ## Local development
 
-From the mobile repository with Node.js 24:
+From the mobile repository with Node.js 24.3 or newer in the 24.x line (recommended; React Native 0.88 also supports Node.js 22.13+ in the 22.x line or Node.js 26+):
 
 ```powershell
 npm ci
@@ -62,14 +62,14 @@ a permanent assurance of security.
 - `@expo/ngrok` uses `uuid@11.1.1` to keep the optional tunnel dependency;
   the CommonJS v4 API is tested, but actual tunnel connectivity still needs
   a device check. Revisit both overrides when upstream updates their ranges.
-- The remaining 3 high findings are one dependency chain:
-  Expo Router 57 → query-string 7 → decode-uri-component 0.2.2.
-  See GHSA-vcc3-ghjq-m6fr and GHSA-qr28-fpjm-wq7f. The fixed decoder is ESM,
-  while the installed query-string expects a callable CommonJS export.
-  The newer query-string major also has a different export interface than
-  the SDK 57 Router uses. Do not force an isolated Router upgrade or an Expo
-  downgrade. Resolve with a compatible upstream fix or a coordinated Expo
-  SDK upgrade; verify deep links and routes on Android/iOS before release.
+- The SDK 57 Router dependency chain (Expo Router → query-string →
+  decode-uri-component; GHSA-vcc3-ghjq-m6fr and GHSA-qr28-fpjm-wq7f) was
+  removed by upgrading the entire Expo stack to SDK 58, Router 58.1.2 and
+  React Native 0.88.2 instead of forcing an isolated dependency update.
+  A regression test checks that the vulnerable decoder is absent.
 
-Run `npm audit` and `npm audit --omit=dev` again before release. The three
-remaining high findings are an open release blocker, not an accepted waiver.
+The SDK 58 lockfile reports zero findings in both `npm audit` and
+`npm audit --omit=dev` at the time of this review. Run both again before
+release. Verify Android/iOS deep links, navigation, and native device behavior
+with a compatible SDK 58 client before publication; an audit and JS export
+are not substitutes for device testing or a complete security review.
