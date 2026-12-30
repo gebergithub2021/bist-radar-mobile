@@ -6,41 +6,34 @@ import {
   Text,
   View,
 } from "react-native";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { userErrorMessage } from "../api/transport";
 
 import {getStockDetail} from "../api/client";
 import { ScanItem } from "../models/scan";
-import { RootStackParamList } from "../navigation/types";
-
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  "TechnicalDetail"
->;
-
-export default function TechnicalDetailScreen ({ route }: Props) {
-  const { symbol } = route.params;
+export default function TechnicalDetailScreen({ symbol }: { symbol: string }) {
 
   const [stock, setStock] = useState<ScanItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let current = true;
     async function loadStock() {
       try {
         setLoading(true);
         setError("");
 
         const response = await getStockDetail(symbol);
-        setStock(response);
+        if (current) setStock(response);
       } catch (err) {
-        console.error(err);
-        setError("Hisse detayları alınamadı.");
+        if (current) setError(userErrorMessage(err, "Hisse detayları alınamadı."));
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
 
     loadStock();
+    return () => { current = false; };
   }, [symbol]);
 
   if (loading) {

@@ -12,17 +12,11 @@ import {
 import { getBist100Analysis } from "../api/client";
 import CandidateCard from "../components/CandidateCard";
 import { CandidateAnalysis } from "../models/analysis";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { router } from "expo-router";
+import { userErrorMessage } from "../api/transport";
+import { colors } from "../theme/tokens";
 
-import { RootStackParamList } from "../navigation/types";
-
-
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  "Radar"
->;
-
-export default function RadarScreen ({ navigation,}:Props){
+export default function RadarScreen() {
   const [candidates, setCandidates] = useState<CandidateAnalysis[]>([]);
   const [minimumScore, setMinimumScore] = useState<number>(85);
 
@@ -45,8 +39,7 @@ export default function RadarScreen ({ navigation,}:Props){
       setCandidates(response.results);
       setMinimumScore(response.minimum_score);
     } catch (err) {
-      console.error(err);
-      setError("Radar verileri alınamadı.");
+      setError(userErrorMessage(err, "Radar verileri alınamadı."));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -54,7 +47,17 @@ export default function RadarScreen ({ navigation,}:Props){
   }
 
   useEffect(() => {
-    loadCandidates();
+    let active = true;
+    getBist100Analysis().then((response) => {
+      if (!active) return;
+      setCandidates(response.results);
+      setMinimumScore(response.minimum_score);
+    }).catch((err) => {
+      if (active) setError(userErrorMessage(err, "Radar verileri alınamadı."));
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
+    return () => { active = false; };
   }, []);
 
   if (loading) {
@@ -76,10 +79,10 @@ export default function RadarScreen ({ navigation,}:Props){
 
       <Pressable
         style={styles.strategyButton}
-        onPress={() => navigation.navigate("StrategyBuilder")}
+        onPress={() => loadCandidates()}
       >
         <Text style={styles.strategyButtonText}>
-          + Strateji Oluştur
+          Tekrar Dene
         </Text>
       </Pressable>
     </View>
@@ -97,7 +100,7 @@ export default function RadarScreen ({ navigation,}:Props){
         
         <Pressable
           style={styles.strategyButton}
-          onPress={() => navigation.navigate("StrategyBuilder")}
+          onPress={() => router.navigate("/strategies")}
         >
         <Text style={styles.strategyButtonText}>
           + Strateji Oluştur
@@ -116,6 +119,7 @@ export default function RadarScreen ({ navigation,}:Props){
         </View>
       </View>
 
+      {error ? <Text style={[styles.errorText, { padding: 12 }]}>Yenileme başarısız; önceki sonuçlar gösteriliyor. {error}</Text> : null}
       <FlatList
         data={candidates}
         keyExtractor={(item) => item.technical.symbol}
@@ -123,14 +127,10 @@ export default function RadarScreen ({ navigation,}:Props){
         <CandidateCard
         candidate={item}
         onTechnicalPress={() =>
-        navigation.navigate("TechnicalDetail", {
-        symbol: item.technical.symbol,
-      })
+        router.push({ pathname: "/stocks/[symbol]/technical", params: { symbol: item.technical.symbol } })
     }
     onFundamentalPress={() =>
-      navigation.navigate("FundamentalDetail", {
-        symbol: item.technical.symbol,
-      })
+      router.push({ pathname: "/stocks/[symbol]/fundamental", params: { symbol: item.technical.symbol } })
       }
       />
       )}
@@ -163,38 +163,38 @@ export default function RadarScreen ({ navigation,}:Props){
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0B1020",
+    backgroundColor: colors.background,
   },
 
   center: {
     flex: 1,
-    backgroundColor: "#0B1020",
+    backgroundColor: colors.background,
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
   },
 
   loadingText: {
-    color: "#CBD5E1",
+    color: colors.muted,
     fontSize: 16,
     marginTop: 16,
   },
 
   errorTitle: {
-    color: "#F87171",
+    color: colors.danger,
     fontSize: 20,
     fontWeight: "700",
   },
 
   errorText: {
-    color: "#CBD5E1",
+    color: colors.muted,
     fontSize: 15,
     marginTop: 10,
     textAlign: "center",
   },
 
   header: {
-    paddingTop: 60,
+    paddingTop: 20,
     paddingHorizontal: 20,
     paddingBottom: 18,
   },
@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
 
   
   strategyButton: {
-    backgroundColor: "#2563EB",
+    backgroundColor: colors.action,
     paddingVertical: 14,
     paddingHorizontal: 18,
     borderRadius: 12,

@@ -6,21 +6,11 @@ import {
   Text,
   View,
 } from "react-native";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { userErrorMessage } from "../api/transport";
 
 import { getFundamentals } from "../api/client";
 import { FundamentalResponse } from "../models/fundamentals";
-import { RootStackParamList } from "../navigation/types";
-
-type Props = NativeStackScreenProps<
-  RootStackParamList,
-  "FundamentalDetail"
->;
-
-export default function FundamentalDetailScreen({
-  route,
-}: Props) {
-  const { symbol } = route.params;
+export default function FundamentalDetailScreen({ symbol }: { symbol: string }) {
 
   const [fundamentals, setFundamentals] =
     useState<FundamentalResponse | null>(null);
@@ -29,22 +19,23 @@ export default function FundamentalDetailScreen({
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let current = true;
     async function loadFundamentals() {
       try {
         setLoading(true);
         setError("");
 
         const response = await getFundamentals(symbol);
-        setFundamentals(response);
+        if (current) setFundamentals(response);
       } catch (err) {
-        console.error(err);
-        setError("Temel analiz verileri alınamadı.");
+        if (current) setError(userErrorMessage(err, "Temel analiz verileri alınamadı."));
       } finally {
-        setLoading(false);
+        if (current) setLoading(false);
       }
     }
 
     loadFundamentals();
+    return () => { current = false; };
   }, [symbol]);
 
   if (loading) {

@@ -1,5 +1,7 @@
 
 import { useState } from "react";
+import { validateStrategy } from "../api/client";
+import { userErrorMessage } from "../api/transport";
 import { StyleSheet, Text, TextInput, View, Pressable, ScrollView } from "react-native";
 
 export default function StrategyBuilderScreen() {
@@ -35,30 +37,10 @@ export default function StrategyBuilderScreen() {
   };
 
   try {
-    const response = await fetch(
-      "http://10.0.2.2:8000/strategies/validate",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(strategy),
-      }
-    );
-
-    const result = await response.json();
-
-    if (!response.ok) {
-      console.log("Strateji doğrulama hatası:", result);
-      alert("Strateji doğrulanamadı.");
-      return;
-    }
-
-    console.log("Strateji doğrulama sonucu:", result);
+    await validateStrategy(strategy);
     alert("Strateji başarıyla doğrulandı!");
   } catch (error) {
-    console.log("API bağlantı hatası:", error);
-    alert("Backend bağlantısı kurulamadı.");
+    alert(userErrorMessage(error, "Strateji doğrulanamadı."));
   }
 };
 
@@ -144,7 +126,7 @@ export default function StrategyBuilderScreen() {
 
 <Pressable style={styles.runButton} onPress={handleRunStrategy}>
   <Text style={styles.runButtonText}>
-    Stratejiyi Çalıştır
+    Stratejiyi Doğrula
   </Text>
 </Pressable>
     </ScrollView>

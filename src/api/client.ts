@@ -1,42 +1,39 @@
-import { Bist100AnalysisResponse } from "../models/analysis";
-import { ScanItem } from "../models/scan";
-import { FundamentalResponse } from "../models/fundamentals";
+import { Platform } from "react-native";
 
-const API_BASE_URL = "http://10.0.2.2:8000";
+import type { Bist100AnalysisResponse } from "../models/analysis";
+import type { ScanItem } from "../models/scan";
+import type { FundamentalResponse } from "../models/fundamentals";
+import type { NewsResponse } from "../models/news";
+import { requestJson, resolveApiOrigin } from "./transport";
 
-async function request<T>(endpoint: string): Promise<T> {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`);
-
-  if (!response.ok) {
-    throw new Error(
-      `API request failed: ${response.status} ${response.statusText}`
-    );
-  }
-
-  return response.json() as Promise<T>;
+async function request<T>(endpoint: string, options?: Parameters<typeof requestJson>[2]): Promise<T> {
+  return requestJson<T>(
+    resolveApiOrigin(process.env.EXPO_PUBLIC_API_BASE_URL, __DEV__, Platform.OS),
+    endpoint,
+    options,
+  );
 }
 
 export function getBist100Analysis(): Promise<Bist100AnalysisResponse> {
-  return request<Bist100AnalysisResponse>("/bist100/analysis");
+  return request("/bist100/analysis", { timeoutMs: 180_000 });
 }
 
 export function getStockDetail(symbol: string): Promise<ScanItem> {
-  return request<ScanItem>(
-    `/stocks/${encodeURIComponent(symbol)}`
-  );
+  return request(`/stocks/${encodeURIComponent(symbol)}`, { timeoutMs: 60_000 });
 }
 
-export function getFundamentals(
-  symbol: string
-): Promise<FundamentalResponse> {
-  return request<FundamentalResponse>(
-    `/fundamentals/${encodeURIComponent(symbol)}`
-  );
+export function getFundamentals(symbol: string): Promise<FundamentalResponse> {
+  return request(`/fundamentals/${encodeURIComponent(symbol)}`, { timeoutMs: 120_000 });
 }
 
-export function getHealth(): Promise<{
-  status: string;
-  service: string;
-}> {
-  return request("/health");
+export function getHealth(): Promise<{ status: string; service: string }> {
+  return request("/health", { timeoutMs: 10_000 });
+}
+
+export function validateStrategy(strategy: unknown): Promise<unknown> {
+  return request("/strategies/validate", { method: "POST", body: strategy });
+}
+
+export function getNews(): Promise<NewsResponse> {
+  return request("/news?limit=100", { allowedStatuses: [503] });
 }
