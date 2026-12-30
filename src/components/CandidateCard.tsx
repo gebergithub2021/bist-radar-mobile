@@ -1,124 +1,68 @@
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
-
-import { CandidateAnalysis } from "../models/analysis";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import type { RadarCandidate } from "../models/radarView";
+import { colors, radius, spacing } from "../theme/tokens";
 
 interface CandidateCardProps {
-  candidate: CandidateAnalysis;
+  candidate: RadarCandidate;
   onTechnicalPress: () => void;
   onFundamentalPress: () => void;
 }
 
-export default function CandidateCard({
-  candidate,
-  onTechnicalPress,
-  onFundamentalPress,
-}: CandidateCardProps) {
-  const { technical, fundamental } = candidate;
+function format(value: number | null, digits = 1, suffix = "") {
+  return value === null ? "—" : value.toLocaleString("tr-TR", {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  }) + suffix;
+}
 
+const ratingLabels = { STRONG: "Güçlü", PASS: "Geçti", WATCH: "İzle", FAIL: "Geçemedi" } as const;
+const kapLabels = { news: "KAP bildirimi var", none: "KAP bildirimi gösterilmiyor", unavailable: "KAP erişilemiyor", unknown: "KAP durumu bilinmiyor" } as const;
+
+export default function CandidateCard({ candidate, onTechnicalPress, onFundamentalPress }: CandidateCardProps) {
+  const { symbol, score, rating, close, rsi, adx, momentum5, fundamentalScore, kap } = candidate;
+  const momentumColor = momentum5 === null || momentum5 === 0 ? colors.subtle : momentum5 > 0 ? colors.success : colors.danger;
   return (
     <View style={styles.card}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.symbol}>
-            {technical.symbol}
-          </Text>
-
-          <Text style={styles.rating}>
-            {technical.rating}
-          </Text>
-        </View>
-
-        <View style={styles.scoreContainer}>
-          <Text style={styles.scoreLabel}>
-            Teknik Skor
-          </Text>
-
-          <Text style={styles.score}>
-            {technical.score}
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.divider} />
-
       <View style={styles.row}>
-        <View style={styles.metric}>
-          <Text style={styles.metricLabel}>
-            Fiyat
-          </Text>
-
-          <Text style={styles.metricValue}>
-            {technical.technical.close.toFixed(2)} ₺
-          </Text>
+        <View style={styles.identity}>
+          <Text style={styles.symbol}>{symbol}</Text>
+          <Text style={styles.caption}>{rating ? ratingLabels[rating] : "Sınıf yok"}</Text>
         </View>
-
-        <View style={styles.metric}>
-          <Text style={styles.metricLabel}>
-            RSI
-          </Text>
-
-          <Text style={styles.metricValue}>
-            {technical.technical.rsi14.toFixed(1)}
-          </Text>
-        </View>
-
-        <View style={styles.metric}>
-          <Text style={styles.metricLabel}>
-            ADX
-          </Text>
-
-          <Text style={styles.metricValue}>
-            {technical.technical.adx14.toFixed(1)}
-          </Text>
+        <View style={styles.scoreBox}>
+          <Text style={styles.caption}>Teknik skor</Text>
+          <Text style={styles.score}>{score}<Text style={styles.unit}>/100</Text></Text>
         </View>
       </View>
-
-      <View style={styles.footer}>
-        <Text style={styles.fundamental}>
-          Temel Skor:{" "}
-          {fundamental
-            ? fundamental.fundamental_score.toFixed(1)
-            : "Veri yok"}
-        </Text>
-
-        {technical.kap.has_news && (
-          <View style={styles.kapBadge}>
-            <Text style={styles.kapText}>
-              KAP
-            </Text>
-          </View>
-        )}
+      <View style={styles.track} accessibilityLabel={`Teknik skor: ${score} / 100`}>
+        <View style={[styles.fill, { width: `${score}%` }]} />
       </View>
-
+      <View style={styles.metrics}>
+        <View style={styles.metric}>
+          <Text style={styles.caption}>Son kapanış</Text>
+          <Text style={styles.price}>{format(close, 2, " ₺")}</Text>
+        </View>
+        <View style={styles.metric}>
+          <Text style={styles.caption}>5 gün momentum</Text>
+          <Text style={[styles.value, { color: momentumColor }]}>{momentum5 !== null && momentum5 > 0 ? "+" : ""}{format(momentum5, 2, "%")}</Text>
+        </View>
+      </View>
+      <View style={styles.metrics}>
+        <View style={styles.smallMetric}><Text style={styles.caption}>RSI 14</Text><Text style={styles.value}>{format(rsi)}</Text></View>
+        <View style={styles.smallMetric}><Text style={styles.caption}>ADX 14</Text><Text style={styles.value}>{format(adx)}</Text></View>
+        <View style={styles.smallMetric}><Text style={styles.caption}>Temel skor</Text><Text style={styles.value}>{format(fundamentalScore)}</Text></View>
+      </View>
+      <View style={styles.status}>
+        <Ionicons name={kap === "news" ? "document-text-outline" : "information-circle-outline"} size={16} color={kap === "news" ? colors.primary : colors.subtle} />
+        <Text style={[styles.caption, { flex: 1 }]}>{kapLabels[kap]}</Text>
+      </View>
       <View style={styles.actions}>
-        <Pressable
-          style={({ pressed }) => [
-            styles.actionButton,
-            pressed && styles.actionButtonPressed,
-          ]}
-          onPress={onTechnicalPress}
-        >
-          <Text style={styles.actionButtonText}>
-            Teknik Analiz
-          </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${symbol} teknik analiz`} onPress={onTechnicalPress}
+          style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]}>
+          <Ionicons name="analytics-outline" color={colors.text} size={17} /><Text style={styles.buttonText}>Teknik analiz</Text>
         </Pressable>
-
-        <Pressable
-          style={({ pressed }) => [
-            styles.actionButton,
-            styles.fundamentalButton,
-            pressed && styles.actionButtonPressed,
-          ]}
-          onPress={onFundamentalPress}
-        >
-          <Text style={styles.actionButtonText}>
-            Temel Analiz
-          </Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={`${symbol} temel analiz`} onPress={onFundamentalPress}
+          style={({ pressed }) => [styles.button, styles.secondary, pressed && styles.pressed]}>
+          <Ionicons name="stats-chart-outline" color={colors.text} size={17} /><Text style={styles.buttonText}>Temel analiz</Text>
         </Pressable>
       </View>
     </View>
@@ -126,126 +70,26 @@ export default function CandidateCard({
 }
 
 const styles = StyleSheet.create({
-  card: {
-    backgroundColor: "#151B2D",
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: "#252D42",
-  },
-
-  header: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  symbol: {
-    color: "#FFFFFF",
-    fontSize: 22,
-    fontWeight: "700",
-  },
-
-  rating: {
-    color: "#94A3B8",
-    fontSize: 13,
-    marginTop: 3,
-  },
-
-  scoreContainer: {
-    alignItems: "flex-end",
-  },
-
-  scoreLabel: {
-    color: "#94A3B8",
-    fontSize: 12,
-  },
-
-  score: {
-    color: "#4ADE80",
-    fontSize: 26,
-    fontWeight: "700",
-  },
-
-  divider: {
-    height: 1,
-    backgroundColor: "#252D42",
-    marginVertical: 16,
-  },
-
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-
-  metric: {
-    flex: 1,
-  },
-
-  metricLabel: {
-    color: "#64748B",
-    fontSize: 12,
-    marginBottom: 5,
-  },
-
-  metricValue: {
-    color: "#E2E8F0",
-    fontSize: 15,
-    fontWeight: "600",
-  },
-
-  footer: {
-    marginTop: 18,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-
-  fundamental: {
-    color: "#CBD5E1",
-    fontSize: 13,
-  },
-
-  kapBadge: {
-    backgroundColor: "#F59E0B",
-    borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-
-  kapText: {
-    color: "#111827",
-    fontSize: 11,
-    fontWeight: "800",
-  },
-
-  actions: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 16,
-  },
-
-  actionButton: {
-    flex: 1,
-    backgroundColor: "#2563EB",
-    borderRadius: 10,
-    paddingVertical: 11,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-
-  fundamentalButton: {
-    backgroundColor: "#334155",
-  },
-
-  actionButtonPressed: {
-    opacity: 0.7,
-  },
-
-  actionButtonText: {
-    color: "#FFFFFF",
-    fontSize: 13,
-    fontWeight: "700",
-  },
+  card: { backgroundColor: colors.surface, borderRadius: radius.lg, borderColor: colors.border, borderWidth: 1, padding: spacing.md, gap: spacing.md },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  identity: { flex: 1, gap: 3 },
+  symbol: { color: colors.text, fontSize: 23, fontWeight: "800" },
+  caption: { fontSize: 12, color: colors.subtle, lineHeight: 18 },
+  scoreBox: { alignItems: "flex-end", gap: 2 },
+  score: { fontSize: 30, color: colors.primary, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  unit: { color: colors.subtle, fontSize: 12 },
+  track: { height: 5, borderRadius: 3, backgroundColor: colors.surfaceRaised, overflow: "hidden" },
+  fill: { backgroundColor: colors.primary, height: "100%", borderRadius: 3 },
+  metrics: { flexDirection: "row", gap: spacing.sm },
+  metric: { flex: 1, gap: 3, backgroundColor: colors.background, padding: 10, borderRadius: radius.md },
+  smallMetric: { flex: 1, gap: 4 },
+  price: { fontSize: 19, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
+  value: { fontSize: 16, fontWeight: "700", color: colors.text, fontVariant: ["tabular-nums"] },
+  status: { flexDirection: "row", alignItems: "center", gap: 6, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, paddingTop: spacing.sm },
+  actions: { flexDirection: "row", gap: spacing.sm },
+  button: { flex: 1, minHeight: 44, borderRadius: radius.md, alignItems: "center", justifyContent: "center", flexDirection: "row", flexWrap: "wrap", padding: 8, gap: 5 },
+  primary: { backgroundColor: colors.action },
+  secondary: { backgroundColor: colors.surfaceRaised, borderColor: colors.border, borderWidth: 1 },
+  pressed: { opacity: 0.75 },
+  buttonText: { color: colors.text, fontWeight: "700", fontSize: 12 },
 });

@@ -1,33 +1,39 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  RefreshControl,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { router } from "expo-router";
+import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { getBist100Analysis } from "../api/client";
-import CandidateCard from "../components/CandidateCard";
-import { CandidateAnalysis } from "../models/analysis";
-import { router } from "expo-router";
 import { userErrorMessage } from "../api/transport";
-import { colors } from "../theme/tokens";
+import CandidateCard from "../components/CandidateCard";
+import ScreenState from "../components/ScreenState";
 import { parseRadarSummary } from "../models/dashboard";
+import { projectRadarCandidates, selectRadarCandidates, type RadarCandidate, type RadarFilter, type RadarSort } from "../models/radarView";
 import { beginRadarScan, finishRadarScan } from "../state/radarSnapshot";
+import { colors, radius, spacing } from "../theme/tokens";
+
+const filters: { value: RadarFilter; label: string }[] = [
+  { value: "all", label: "Tümü" }, { value: "kap", label: "KAP bildirimi" }, { value: "fundamental", label: "Temel skoru var" },
+];
+const sorts: { value: RadarSort; label: string }[] = [
+  { value: "score", label: "Teknik skor" }, { value: "fundamental", label: "Temel skor" }, { value: "symbol", label: "A–Z" },
+];
 
 export default function RadarScreen() {
-  const [candidates, setCandidates] = useState<CandidateAnalysis[]>([]);
-  const [minimumScore, setMinimumScore] = useState<number>(85);
-
+  const [candidates, setCandidates] = useState<RadarCandidate[]>([]);
+  const [minimumScore, setMinimumScore] = useState<number | null>(null);
+  const [receivedAt, setReceivedAt] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
-
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<RadarFilter>("all");
+  const [sort, setSort] = useState<RadarSort>("score");
+  const visible = useMemo(() => selectRadarCandidates(candidates, query, filter, sort), [candidates, query, filter, sort]);
   const currentScan = useRef<number | null>(null);
+
   const loadCandidates = useCallback(async (isRefresh = false) => {
+    if (currentScan.current !== null) return;
     const scanId = beginRadarScan();
     currentScan.current = scanId;
     try {
@@ -37,9 +43,11 @@ export default function RadarScreen() {
       const response = await getBist100Analysis();
       if (currentScan.current !== scanId) return;
       const summary = parseRadarSummary(response, Date.now());
+      const projected = projectRadarCandidates(response.results);
       finishRadarScan(scanId, summary);
-      setCandidates(response.results);
-      setMinimumScore(response.minimum_score);
+      setCandidates(projected);
+      setMinimumScore(summary.minimumScore);
+      setReceivedAt(summary.receivedAt);
     } catch (err) {
       if (currentScan.current !== scanId) return;
       finishRadarScan(scanId, null);
@@ -65,212 +73,88 @@ export default function RadarScreen() {
     return () => { active = false; cancelScan(); };
   }, [loadCandidates, cancelScan]);
 
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" />
-        <Text style={styles.loadingText}>
-          BIST 100 taranıyor...
-        </Text>
-      </View>
-    );
-  }
-
-  if (error && candidates.length === 0) {
-  return (
-    <View style={styles.center}>
-      <Text style={styles.errorTitle}>Bağlantı hatası</Text>
-      <Text style={styles.errorText}>{error}</Text>
-
-      <Pressable
-        style={styles.strategyButton}
-        onPress={() => loadCandidates()}
-      >
-        <Text style={styles.strategyButtonText}>
-          Tekrar Dene
-        </Text>
-      </Pressable>
-    </View>
-  );
-}
+  const clearFilters = () => { setQuery(""); setFilter("all"); };
+  if (loading && receivedAt === null) return <ScreenState title="BIST 100 taranıyor" description="Teknik ve temel analiz sonuçları hazırlanıyor." loading />;
+  if (error && receivedAt === null) return <ScreenState title="Radar verileri alınamadı" description={error} onRetry={() => void loadCandidates()} />;
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.title}>BistRadarAI</Text>
-        <Text style={styles.subtitle}>
-          BIST 100 Teknik Radar
-        </Text>
-
-        
-        <Pressable
-          style={styles.strategyButton}
-          onPress={() => router.navigate("/strategies")}
-        >
-        <Text style={styles.strategyButtonText}>
-          + Strateji Oluştur
-        </Text>
-        </Pressable>
-
-
-        <View style={styles.summary}>
-          <Text style={styles.summaryText}>
-            Minimum skor: {minimumScore}
-          </Text>
-
-          <Text style={styles.summaryText}>
-            {candidates.length} aday
-          </Text>
+    <FlatList
+      style={styles.page}
+      contentContainerStyle={styles.content}
+      data={visible}
+      keyboardShouldPersistTaps="handled"
+      keyExtractor={(item) => item.symbol}
+      ItemSeparatorComponent={() => <View style={styles.separator} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadCandidates(true)} tintColor={colors.primary} />}
+      ListHeaderComponent={<View style={styles.header}>
+        <View style={styles.titleRow}>
+          <View style={styles.grow}><Text style={styles.title}>BIST 100 radar</Text><Text style={styles.caption}>Teknik ve temel tarama sonuçları</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel="Radarı yeniden tara" disabled={refreshing || loading} onPress={() => void loadCandidates(true)}
+            style={[styles.iconButton, (refreshing || loading) && styles.disabled]}><Ionicons name="refresh-outline" size={24} color={colors.primary} /></Pressable>
         </View>
-      </View>
-
-      {error ? <Text style={[styles.errorText, { padding: 12 }]}>Yenileme başarısız; önceki sonuçlar gösteriliyor. {error}</Text> : null}
-      <FlatList
-        data={candidates}
-        keyExtractor={(item) => item.technical.symbol}
-        renderItem={({ item }) => (
-        <CandidateCard
-        candidate={item}
-        onTechnicalPress={() =>
-        router.push({ pathname: "/stocks/[symbol]/technical", params: { symbol: item.technical.symbol } })
-    }
-    onFundamentalPress={() =>
-      router.push({ pathname: "/stocks/[symbol]/fundamental", params: { symbol: item.technical.symbol } })
-      }
-      />
-      )}
-        contentContainerStyle={[
-          styles.list,
-          candidates.length === 0 && styles.emptyList,
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => loadCandidates(true)}
-          />
-        }
-        ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-            <Text style={styles.emptyTitle}>
-              Radar temiz
-            </Text>
-            <Text style={styles.emptyText}>
-              Şu anda {minimumScore}+ teknik skora ulaşan
-              BIST 100 hissesi bulunamadı.
-            </Text>
-          </View>
-        }
-      />
-    </View>
+        <View style={styles.summary}>
+          <View style={styles.metric}><Text style={styles.caption}>Dönen aday</Text><Text style={styles.metricValue}>{candidates.length}</Text></View>
+          <View style={styles.metric}><Text style={styles.caption}>Tarama eşiği</Text><Text style={styles.metricValue}>{minimumScore ?? "—"}<Text style={styles.unit}>{minimumScore === null ? "" : "/100"}</Text></Text></View>
+        </View>
+        <Text style={styles.caption} accessibilityLiveRegion="polite">{refreshing ? "Yeniden taranıyor; önceki sonuçlar gösteriliyor." : receivedAt !== null ? "Son sonuç alındı: " + new Date(receivedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "Sonuç henüz alınmadı."}</Text>
+        {error ? <View style={styles.warning}><Ionicons name="alert-circle-outline" color={colors.warning} size={20} /><Text style={styles.warningText}>Yenileme başarısız; önceki sonuçlar gösteriliyor. {error}</Text></View> : null}
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/strategies")} style={styles.strategyButton}>
+          <Ionicons name="options-outline" color={colors.primary} size={20} /><Text style={styles.strategyText}>Strateji oluştur</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} />
+        </Pressable>
+        <View style={styles.search}>
+          <Ionicons name="search-outline" color={colors.subtle} size={21} />
+          <TextInput accessibilityLabel="Hisse kodu ara" autoCapitalize="characters" autoCorrect={false} maxLength={12} placeholder="Hisse kodu ara" placeholderTextColor={colors.subtle} value={query} onChangeText={setQuery} style={styles.input} returnKeyType="search" />
+          {query ? <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => setQuery("")} hitSlop={8}><Ionicons name="close-circle" color={colors.subtle} size={20} /></Pressable> : null}
+        </View>
+        <View style={styles.chips}>
+          {filters.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: filter === item.value }} onPress={() => setFilter(item.value)} style={[styles.chip, filter === item.value && styles.selected]}><Text style={[styles.chipText, filter === item.value && styles.selectedText]}>{item.label}</Text></Pressable>)}
+        </View>
+        <Text style={styles.caption}>Sırala</Text>
+        <View style={styles.chips}>
+          {sorts.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: sort === item.value }} onPress={() => setSort(item.value)} style={[styles.chip, sort === item.value && styles.selected]}><Text style={[styles.chipText, sort === item.value && styles.selectedText]}>{item.label}</Text></Pressable>)}
+        </View>
+        <View style={styles.titleRow}><Text style={styles.sectionTitle}>Adaylar</Text><Text style={styles.caption} accessibilityLiveRegion="polite">{visible.length} / {candidates.length}</Text></View>
+      </View>}
+      ListEmptyComponent={<View style={styles.empty}>
+        <Ionicons name="search-outline" size={30} color={colors.subtle} />
+        <Text style={styles.sectionTitle}>{candidates.length ? "Eşleşen aday yok" : "Aday sonucu yok"}</Text>
+        <Text style={styles.emptyText}>{candidates.length ? "Arama veya filtreyi değiştirebilirsin." : "Son tarama yanıtında eşiği karşılayan aday dönmedi. Bu, tüm hisselerin başarıyla tarandığı anlamına gelmez."}</Text>
+        {candidates.length ? <Pressable accessibilityRole="button" onPress={clearFilters} style={styles.strategyButton}><Text style={styles.strategyText}>Filtreleri temizle</Text></Pressable> : null}
+      </View>}
+      renderItem={({ item }) => <CandidateCard candidate={item}
+        onTechnicalPress={() => router.push({ pathname: "/stocks/[symbol]/technical", params: { symbol: item.symbol } })}
+        onFundamentalPress={() => router.push({ pathname: "/stocks/[symbol]/fundamental", params: { symbol: item.symbol } })} />}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-
-  center: {
-    flex: 1,
-    backgroundColor: colors.background,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-
-  loadingText: {
-    color: colors.muted,
-    fontSize: 16,
-    marginTop: 16,
-  },
-
-  errorTitle: {
-    color: colors.danger,
-    fontSize: 20,
-    fontWeight: "700",
-  },
-
-  errorText: {
-    color: colors.muted,
-    fontSize: 15,
-    marginTop: 10,
-    textAlign: "center",
-  },
-
-  header: {
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    paddingBottom: 18,
-  },
-
-  title: {
-    color: "#FFFFFF",
-    fontSize: 30,
-    fontWeight: "800",
-  },
-
-  subtitle: {
-    color: "#94A3B8",
-    fontSize: 15,
-    marginTop: 4,
-  },
-
-  
-  strategyButton: {
-    backgroundColor: colors.action,
-    paddingVertical: 14,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-    marginTop: 20,
-    alignItems: "center",
-  },
-
-  strategyButtonText: {
-    color: "#FFFFFF",
-    fontSize: 16,
-    fontWeight: "700",
-  },
-
-
-  summary: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    marginTop: 18,
-  },
-
-  summaryText: {
-    color: "#64748B",
-    fontSize: 13,
-  },
-
-  list: {
-    paddingHorizontal: 16,
-    paddingBottom: 30,
-  },
-
-  emptyList: {
-    flexGrow: 1,
-  },
-
-  emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 30,
-  },
-
-  emptyTitle: {
-    color: "#E2E8F0",
-    fontSize: 20,
-    fontWeight: "700",
-  },
-
-  emptyText: {
-    color: "#94A3B8",
-    fontSize: 14,
-    textAlign: "center",
-    marginTop: 8,
-    lineHeight: 21,
-  },
+  page: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md, paddingBottom: spacing.xl, flexGrow: 1 },
+  header: { gap: spacing.sm, paddingBottom: spacing.md },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: spacing.sm },
+  grow: { flex: 1, gap: 4 },
+  title: { color: colors.text, fontSize: 25, fontWeight: "800" },
+  caption: { color: colors.subtle, fontSize: 12, lineHeight: 18 },
+  iconButton: { backgroundColor: colors.surfaceRaised, borderRadius: radius.md, width: 46, height: 46, justifyContent: "center", alignItems: "center" },
+  disabled: { opacity: 0.5 },
+  summary: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
+  metric: { flex: 1, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: 4 },
+  metricValue: { color: colors.text, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  unit: { color: colors.subtle, fontSize: 12 },
+  warning: { flexDirection: "row", alignItems: "center", gap: spacing.sm, backgroundColor: colors.surface, padding: spacing.sm, borderRadius: radius.md, borderColor: colors.warning, borderWidth: 1 },
+  warningText: { color: colors.warning, fontSize: 13, lineHeight: 19, flex: 1 },
+  strategyButton: { flexDirection: "row", alignItems: "center", gap: spacing.sm, padding: 12, backgroundColor: colors.surfaceRaised, borderRadius: radius.md, minHeight: 44 },
+  strategyText: { color: colors.primary, fontSize: 14, fontWeight: "700", flex: 1 },
+  search: { flexDirection: "row", alignItems: "center", backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, minHeight: 48, paddingHorizontal: 12, gap: spacing.sm, marginTop: spacing.sm },
+  input: { flex: 1, color: colors.text, fontSize: 15, paddingVertical: 10 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
+  chip: { borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.md, paddingHorizontal: 10, minHeight: 40, justifyContent: "center" },
+  selected: { borderColor: colors.primary, backgroundColor: colors.surfaceRaised },
+  chipText: { color: colors.muted, fontWeight: "600", fontSize: 12 },
+  selectedText: { color: colors.primary },
+  sectionTitle: { color: colors.text, fontWeight: "700", fontSize: 18 },
+  separator: { height: spacing.md },
+  empty: { alignItems: "center", backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm },
+  emptyText: { color: colors.subtle, textAlign: "center", fontSize: 14, lineHeight: 21 },
 });

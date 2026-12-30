@@ -17,6 +17,19 @@ The lightweight health and news requests are independent and refreshable.
 Previous results are explicitly marked when a reload fails. News previews use
 the existing publisher allowlist and attribution, with external article links.
 
+## Radar (package 3)
+
+Local symbol search, reported KAP/available fundamental-score filters, and
+technical-score, fundamental-score, or symbol sorting operate only on the
+last returned candidates. They do not change backend scoring, thresholds,
+or trigger a scan. The manual refresh button and pull-to-refresh request a
+new scan; overlapping requests are prevented. A failed refresh retains the
+prior candidates (including an empty result) and marks them as previous.
+Card prices are closing prices, not live quotes. Invalid or absent optional
+metrics render as unavailable rather than zero. The KAP NONE status does not
+imply a verified absence of disclosures: the service may be disabled.
+A returned fundamental score alone does not establish complete financial data.
+
 ## Local development
 
 From the mobile repository with Node.js 24.3 or newer in the 24.x line (recommended; React Native 0.88 also supports Node.js 22.13+ in the 22.x line or Node.js 26+):
