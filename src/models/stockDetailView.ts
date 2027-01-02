@@ -11,7 +11,7 @@ export type TechnicalDetail = {
   symbol: string; score: number; rating: string | null;
   technical: Metrics<typeof technicalKeys[number]>;
   scores: { sma: number; rsi: number; macd: number; total: number } | null;
-  kap: { status: "news" | "none" | "unavailable" | "unknown"; title: string | null; importance: string | null };
+  kap: { status: "news" | "none" | "unavailable" | "unknown"; title: string | null; importance: string | null; url: string | null };
 };
 export type FundamentalDetail = {
   symbol: string; periodEnd: string | null; previousPeriodEnd: string | null;
@@ -48,6 +48,12 @@ function safeText(value: unknown, limit: number): string | null {
   return typeof value === "string" && value.trim() && value.length <= limit && !/[\x00-\x1f\x7f]/.test(value) ? value : null;
 }
 
+/** Accept only exact official HTTPS disclosure URLs with a numeric ID. */
+export function isSafeKapDisclosureLink(value: unknown): value is string {
+  return typeof value === "string" && value.trim() === value
+    && /^https:\/\/(?:www\.)?kap\.org\.tr\/tr\/Bildirim\/[1-9][0-9]{0,19}$/.test(value);
+}
+
 export function parseTechnicalDetail(value: unknown, symbol: string): TechnicalDetail {
   validateIdentity(value, symbol);
   const score = safeScore(value.score);
@@ -66,7 +72,8 @@ export function parseTechnicalDetail(value: unknown, symbol: string): TechnicalD
   const labels: Record<string, string> = { STRONG: "Güçlü", PASS: "Geçti", WATCH: "İzle", FAIL: "Geçemedi" };
   const rating = typeof value.rating === "string" && Object.hasOwn(labels, value.rating) ? labels[value.rating] : null;
   return { symbol, score, rating, technical, scores, kap: { status, title: status === "news" ? safeText(kap.title, 1000) : null,
-    importance: status === "news" && ["HIGH", "MEDIUM", "LOW"].includes(String(kap.importance)) ? String(kap.importance) : null } };
+    importance: status === "news" && ["HIGH", "MEDIUM", "LOW"].includes(String(kap.importance)) ? String(kap.importance) : null,
+    url: status === "news" && isSafeKapDisclosureLink(kap.url) ? kap.url : null } };
 }
 
 export function parseFundamentalDetail(value: unknown, symbol: string): FundamentalDetail {

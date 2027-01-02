@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseTechnicalDetail, parseFundamentalDetail, comparablePeriods, signedBarFractions, formatMetric, formatMoney } from "../src/models/stockDetailView.ts";
+import { parseTechnicalDetail, parseFundamentalDetail, isSafeKapDisclosureLink, comparablePeriods, signedBarFractions, formatMetric, formatMoney } from "../src/models/stockDetailView.ts";
 
 const technical = () => ({
   symbol: "TEST", score: 90, rating: "STRONG",
@@ -79,4 +79,23 @@ test("financial formatting distinguishes missing data from zero and negative amo
   assert.equal(formatMoney(0), "0,00 ₺");
   assert.equal(formatMoney(-1_500_000), "-1,50 Mn ₺");
   assert.equal(formatMetric(0, "%", 1), "0,0%");
+});
+
+
+test("KAP link accepts only exact official HTTPS disclosure addresses", () => {
+  for (const url of ["https://www.kap.org.tr/tr/Bildirim/1655510", "https://kap.org.tr/tr/Bildirim/1655510"]) {
+    assert.equal(isSafeKapDisclosureLink(url), true);
+    assert.equal(parseTechnicalDetail({ ...technical(), kap: { has_news: true, importance: "LOW", url } }, "TEST").kap.url, url);
+  }
+  for (const url of [null, "", "http://www.kap.org.tr/tr/Bildirim/12", "https://www.kap.org.tr.example.com/tr/Bildirim/12", "https://www.kap.org.tr@evil.example/tr/Bildirim/12", "https://evil.example@www.kap.org.tr/tr/Bildirim/12", "https://www.kap.org.tr:444/tr/Bildirim/12", "https://www.kap.org.tr/tr/Bildirim/12?redirect=https://evil.example", "https://www.kap.org.tr/tr/Bildirim/12#x", "https://www.kap.org.tr/tr/Bildirim/../12", "https://www.kap.org.tr/tr/Bildirim/%31", "https://www.kap.org.tr/tr/Bildirim/12\n", "javascript:alert(1)"]) {
+    assert.equal(isSafeKapDisclosureLink(url), false);
+    assert.equal(parseTechnicalDetail({ ...technical(), kap: { has_news: true, importance: "LOW", url } }, "TEST").kap.url, null);
+  }
+});
+
+test("KAP URL is never displayed when no actual disclosure is available", () => {
+  const url = "https://www.kap.org.tr/tr/Bildirim/1655510";
+  for (const kap of [{ has_news: false, importance: "NONE", url }, { has_news: true, importance: "UNAVAILABLE", url }, { url }]) {
+    assert.equal(parseTechnicalDetail({ ...technical(), kap }, "TEST").kap.url, null);
+  }
 });
