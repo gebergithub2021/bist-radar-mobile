@@ -67,7 +67,6 @@ export default function MarketIndicesPanel() {
     </View>
     {failed ? <Text style={styles.notice} accessibilityLiveRegion="polite">{snapshot ? t("Endeksler yenilenemedi; önceki veriler gösteriliyor.") : t("Endeks verileri alınamadı.")}</Text>
       : snapshot?.status === "partial" || snapshot?.status === "unavailable" ? <Text style={styles.notice}>{t("Bazı endeks verileri alınamadı.")}</Text> : null}
-    {snapshot && snapshot.status !== "disabled" ? <Text style={styles.caption}>{t("Yahoo Finance · yerel geliştirme verisi")}</Text> : null}
   </View>;
 }
 
