@@ -68,7 +68,7 @@ export default function Home() {
         <View style={styles.grow}><Text style={styles.eyebrow}>{t("PİYASA RADARI")}</Text><Text style={styles.title}>{t("Piyasa özeti")}</Text></View>
         <View style={styles.connection} accessibilityLiveRegion="polite">
           <View style={[styles.dot, { backgroundColor: connectionColor }]} />
-          <Text style={[styles.caption, { color: connectionColor }]}>{health === "ready" ? t("API bağlı") : health === "failed" ? t("API erişilemiyor") : t("Kontrol ediliyor")}</Text>
+          <Text style={[styles.caption, { color: connectionColor }]}>{health === "ready" ? t("Veri bağlantısı var") : health === "failed" ? t("Veri bağlantısı yok") : t("Kontrol ediliyor")}</Text>
         </View>
       </View>
 

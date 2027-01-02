@@ -47,8 +47,8 @@ export default function Settings() {
   const statusLabel = {
     idle: "Henüz kontrol edilmedi",
     checking: "Kontrol ediliyor",
-    connected: "API erişilebilir",
-    unavailable: "API doğrulanamadı",
+    connected: "Veri bağlantısı var",
+    unavailable: "Veri bağlantısı doğrulanamadı",
   }[status];
   const statusColor = status === "connected" ? colors.success
     : status === "unavailable" ? colors.danger : colors.subtle;
@@ -74,7 +74,7 @@ export default function Settings() {
       {detail ? <Text style={styles.text}>{t(detail)}</Text> : null}
       <Text style={styles.caption}>{checkedAt && !busy
         ? t("Son kontrol: ") + new Date(checkedAt).toLocaleString(locale, { timeZone: "Europe/Istanbul" })
-        : t("API erişimini doğrulayabilirsiniz.")}</Text>
+        : t("Veri bağlantısını kontrol edebilirsiniz.")}</Text>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }}
         disabled={busy} onPress={check} style={[styles.button, busy && styles.disabled]}>
         {busy ? <ActivityIndicator color={colors.text} /> : <Ionicons name="refresh-outline" color={colors.text} size={20} />}
