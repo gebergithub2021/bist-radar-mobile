@@ -3,6 +3,7 @@ import { Platform } from "react-native";
 import type { Bist100AnalysisResponse } from "../models/analysis";
 import type { ScanItem } from "../models/scan";
 import type { FundamentalResponse } from "../models/fundamentals";
+import type { StrategyPayload } from "../models/strategyBuilder";
 import type { NewsResponse } from "../models/news";
 import { requestJson, resolveApiOrigin } from "./transport";
 
@@ -30,8 +31,16 @@ export function getHealth(): Promise<{ status: string; service: string }> {
   return request("/health", { timeoutMs: 10_000 });
 }
 
-export function validateStrategy(strategy: unknown): Promise<unknown> {
+export function validateStrategy(strategy: StrategyPayload): Promise<unknown> {
   return request("/strategies/validate", { method: "POST", body: strategy });
+}
+
+export function getStrategyMetrics(): Promise<unknown> {
+  return request("/strategies/metrics");
+}
+
+export function runStrategyScan(strategy: StrategyPayload): Promise<unknown> {
+  return request("/strategies/scans", { method: "POST", body: strategy, timeoutMs: 180_000 });
 }
 
 export function getNews(): Promise<NewsResponse> {

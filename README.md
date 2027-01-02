@@ -3,8 +3,7 @@
 Expo SDK 58 / React Native 0.88 / TypeScript. Development branch contains the
 first mobile foundation package: Expo Router, shared dark theme, five tabs,
 centralized API requests, preserved radar and analysis screens, and an initial
-read-only news screen. The strategy screen currently **validates** rules only;
-executing scans and richer dashboard/analysis designs are later packages.
+read-only news screen. The strategy screen now validates and executes a user-defined BIST 100 scan.
 
 ## Dashboard (package 2)
 
@@ -43,6 +42,20 @@ nonmissing values, with signed bars sharing one zero baseline per chart.
 The backend does not currently expose historical OHLC price series or their
 timestamps: no candlestick, line chart, or fabricated time series is included.
 Period labels do not guarantee accounting or inflation-adjustment comparability.
+
+## Strategy builder (package 5)
+
+The strategy tab queries `GET /strategies/metrics` and offers only supported
+technical metrics. Users can combine 1–30 conditions in a single AND/OR group,
+compare a metric with a finite decimal number or another available metric,
+validate (`POST /strategies/validate`) and scan (`POST /strategies/scans`).
+The returned matching and UNKNOWN groups are separate and each condition
+shows actual, expected and outcome. Responses are checked against the
+submitted rules; invalid results are not rendered. Editing the strategy clears
+previous results; overlapping requests are blocked. Missing scan coverage and
+NO_MATCH are not inferred from unreported symbols. No nested rule groups,
+fundamental metric scanning, persistent saved strategies or backtesting are
+included in this package. The scan runs only when explicitly requested.
 
 ## Local development
 
@@ -111,3 +124,10 @@ The SDK 58 lockfile reports zero findings in both `npm audit` and
 release. Verify Android/iOS deep links, navigation, and native device behavior
 with a compatible SDK 58 client before publication; an audit and JS export
 are not substitutes for device testing or a complete security review.
+
+### Follow-up security review (2027-01-02)
+
+The registry reported GHSA-2xrw-5p2q-h55j for the transitive
+`js-yaml@4.3.2` dependency. A compatible, non-forced lockfile-only update
+resolved it to 4.4.1; no other dependency changed. Both full and production
+npm audits returned zero findings after the update. Recheck before release.

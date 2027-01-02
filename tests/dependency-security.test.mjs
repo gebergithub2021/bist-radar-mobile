@@ -28,3 +28,11 @@ test("Expo Router no longer depends on the vulnerable query-string decoder chain
   const packages = Object.keys(lock.packages);
   assert.equal(packages.some((path) => path.endsWith("/decode-uri-component")), false);
 });
+
+test("patched js-yaml retains the YAML loader interface", () => {
+  const lock = require("../package-lock.json");
+  const version = lock.packages["node_modules/js-yaml"].version.split(".").map(Number);
+  assert.ok(version[0] > 4 || version[0] === 4 && (version[1] > 3 || version[1] === 3 && version[2] >= 3));
+  const yaml = require("js-yaml");
+  assert.deepEqual(yaml.load("enabled: true\nname: test"), { enabled: true, name: "test" });
+});
