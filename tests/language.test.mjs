@@ -46,3 +46,10 @@ test("financial formatting respects language without changing the numeric value"
   assert.equal(formatMoney(1234567, "en-GB"), "1.23 m TRY");
   assert.equal(formatMoney(null, "en-GB"), "—");
 });
+
+test("About ends with a bilingual Yahoo Finance source note", () => {
+  assert.equal(legal.tr.yahooAttribution, "Teknik analizlerde ve piyasa endekslerinde Yahoo Finance kaynaklı veriler kullanılabilir.");
+  assert.equal(legal.en.yahooAttribution, "Technical analyses and market indices may use data sourced from Yahoo Finance.");
+  const about = readFileSync(new URL("../src/app/about.tsx", import.meta.url), "utf8");
+  assert.match(about, /copy\.yahooAttribution\}<\/Text>\s*<\/ScrollView>/);
+});

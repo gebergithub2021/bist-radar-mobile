@@ -16,6 +16,7 @@ export const legal = {
     purpose: "BistRadarAI, Borsa İstanbul şirketlerine ilişkin teknik ve temel göstergeleri, strateji taramalarını ve KAP bildirimlerini düzenli bir biçimde bir araya getiren bir finansal veri araştırma aracıdır. Amacı, verileri anlaşılır ve karşılaştırılabilir bir katalog halinde sunmaktır.",
     futureTitle: "Gelecek planımız",
     future: "İlerleyen sürümlerde gerekli kullanım izinleri ve lisanslar alındığında Türkiye ve dünya finans haberlerine yönlendiren bir haber portalı eklenmesi planlanmaktadır. Böylece uygulama finansal verileri, şirket bildirimlerini ve haber kaynaklarını tek bir katalogda sunan kapsamlı bir araştırma aracına dönüşecektir. Haber portalı şu anda ilk sürümde etkin değildir.",
+    yahooAttribution: "Teknik analizlerde ve piyasa endekslerinde Yahoo Finance kaynaklı veriler kullanılabilir.",
     sourceTitle: "Veri kaynakları",
     source: "Veriler üçüncü taraf kaynaklardan elde edilebilir. Kaynağın resmî yayınını kontrol edin; kaynaklara erişim ve veri güncelliği değişebilir. Bildirimlerin orijinal dili korunur.",
   },
@@ -34,7 +35,8 @@ export const legal = {
     purpose: "BistRadarAI is a financial research tool that organises technical and fundamental indicators, strategy scans and KAP disclosures for Borsa Istanbul companies. It aims to present data in an understandable and comparable catalogue.",
     futureTitle: "Our plans",
     future: "Future releases are planned to include a news portal linking to financial news from Türkiye and around the world, subject to obtaining the necessary permissions and licences. The goal is a comprehensive research tool bringing financial data, company disclosures and news sources together in one catalogue. The news portal is not currently enabled in the initial release.",
+    yahooAttribution: "Technical analyses and market indices may use data sourced from Yahoo Finance.",
     sourceTitle: "Data sources",
     source: "Data may originate from third-party sources. Check the original official publications; source availability and data freshness may vary. Disclosures remain in their original language.",
   },
-} satisfies Record<Language, { noticeTitle: string; noticeLead: string; notice: string[]; acknowledge: string; aboutTitle: string; purposeTitle: string; purpose: string; futureTitle: string; future: string; sourceTitle: string; source: string }>;
+} satisfies Record<Language, { noticeTitle: string; noticeLead: string; notice: string[]; acknowledge: string; aboutTitle: string; purposeTitle: string; purpose: string; futureTitle: string; future: string; sourceTitle: string; source: string; yahooAttribution: string }>;

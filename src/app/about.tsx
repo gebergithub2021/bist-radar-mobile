@@ -18,6 +18,7 @@ export default function About() {
       <Text accessibilityRole="header" style={[styles.section, index === 2 && { color: colors.warning }]}>{section.title}</Text>
       {section.paragraphs.map((paragraph, i) => <Text key={i} style={styles.paragraph}>{paragraph}</Text>)}
     </View>)}
+    <Text style={styles.caption}>{copy.yahooAttribution}</Text>
   </ScrollView>;
 }
 const styles = StyleSheet.create({
