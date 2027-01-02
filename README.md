@@ -159,3 +159,7 @@ BIST_RADAR_DEV_INDICES=true. The panel displays dated daily observations
 excluding today's Istanbul date, not live quotes. The backend defaults to
 disabled; when disabled the panel is hidden. Do not enable Yahoo-sourced
 index redistribution for public/commercial releases without appropriate rights.
+
+### Interface languages and risk information
+
+The mobile app supports Turkish (default) and English through a language selector on the startup notice and Settings. Only the language preference is stored locally. Every cold launch requires an explicit acknowledgement before normal routes can be opened. Returning from an external browser during the same app session does not require a new acknowledgement. Settings → About contains the same bilingual risk notice, purpose, data sources and planned licensed news portal. Original KAP/news titles and source attribution are not machine-translated. Financial scores and API contracts are unchanged. News remains disabled by default. The risk notice is informational and does not replace a review of the app and applicable capital-market obligations by qualified legal counsel before release.

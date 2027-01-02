@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/LanguageProvider";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { RadarCandidate } from "../models/radarView";
@@ -9,8 +10,8 @@ interface CandidateCardProps {
   onFundamentalPress: () => void;
 }
 
-function format(value: number | null, digits = 1, suffix = "") {
-  return value === null ? "—" : value.toLocaleString("tr-TR", {
+function numberText(locale: string, value: number | null, digits = 1, suffix = "") {
+  return value === null ? "—" : value.toLocaleString(locale, {
     minimumFractionDigits: digits, maximumFractionDigits: digits,
   }) + suffix;
 }
@@ -19,6 +20,8 @@ const ratingLabels = { STRONG: "Güçlü", PASS: "Geçti", WATCH: "İzle", FAIL:
 const kapLabels = { news: "KAP bildirimi var", none: "KAP bildirimi gösterilmiyor", unavailable: "KAP erişilemiyor", unknown: "KAP durumu bilinmiyor" } as const;
 
 export default function CandidateCard({ candidate, onTechnicalPress, onFundamentalPress }: CandidateCardProps) {
+  const { t, locale } = useLanguage();
+  const format = (value: number | null, digits = 1, suffix = "") => numberText(locale, value, digits, suffix);
   const { symbol, score, rating, close, rsi, adx, momentum5, fundamentalScore, kap } = candidate;
   const momentumColor = momentum5 === null || momentum5 === 0 ? colors.subtle : momentum5 > 0 ? colors.success : colors.danger;
   return (
@@ -26,43 +29,43 @@ export default function CandidateCard({ candidate, onTechnicalPress, onFundament
       <View style={styles.row}>
         <View style={styles.identity}>
           <Text style={styles.symbol}>{symbol}</Text>
-          <Text style={styles.caption}>{rating ? ratingLabels[rating] : "Sınıf yok"}</Text>
+          <Text style={styles.caption}>{rating ? t(ratingLabels[rating]) : t("Sınıf yok")}</Text>
         </View>
         <View style={styles.scoreBox}>
-          <Text style={styles.caption}>Teknik skor</Text>
+          <Text style={styles.caption}>{t("Teknik skor")}</Text>
           <Text style={styles.score}>{score}<Text style={styles.unit}>/100</Text></Text>
         </View>
       </View>
-      <View style={styles.track} accessibilityLabel={`Teknik skor: ${score} / 100`}>
+      <View style={styles.track} accessibilityLabel={t("Teknik skor") + ": " + score + " / 100"}>
         <View style={[styles.fill, { width: `${score}%` }]} />
       </View>
       <View style={styles.metrics}>
         <View style={styles.metric}>
-          <Text style={styles.caption}>Son kapanış</Text>
+          <Text style={styles.caption}>{t("Son kapanış")}</Text>
           <Text style={styles.price}>{format(close, 2, " ₺")}</Text>
         </View>
         <View style={styles.metric}>
-          <Text style={styles.caption}>5 gün momentum</Text>
+          <Text style={styles.caption}>{t("5 gün momentum")}</Text>
           <Text style={[styles.value, { color: momentumColor }]}>{momentum5 !== null && momentum5 > 0 ? "+" : ""}{format(momentum5, 2, "%")}</Text>
         </View>
       </View>
       <View style={styles.metrics}>
         <View style={styles.smallMetric}><Text style={styles.caption}>RSI 14</Text><Text style={styles.value}>{format(rsi)}</Text></View>
         <View style={styles.smallMetric}><Text style={styles.caption}>ADX 14</Text><Text style={styles.value}>{format(adx)}</Text></View>
-        <View style={styles.smallMetric}><Text style={styles.caption}>Temel skor</Text><Text style={styles.value}>{format(fundamentalScore)}</Text></View>
+        <View style={styles.smallMetric}><Text style={styles.caption}>{t("Temel skor")}</Text><Text style={styles.value}>{format(fundamentalScore)}</Text></View>
       </View>
       <View style={styles.status}>
         <Ionicons name={kap === "news" ? "document-text-outline" : "information-circle-outline"} size={16} color={kap === "news" ? colors.primary : colors.subtle} />
-        <Text style={[styles.caption, { flex: 1 }]}>{kapLabels[kap]}</Text>
+        <Text style={[styles.caption, { flex: 1 }]}>{t(kapLabels[kap])}</Text>
       </View>
       <View style={styles.actions}>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${symbol} teknik analiz`} onPress={onTechnicalPress}
+        <Pressable accessibilityRole="button" accessibilityLabel={symbol + " " + t("Teknik analiz")} onPress={onTechnicalPress}
           style={({ pressed }) => [styles.button, styles.primary, pressed && styles.pressed]}>
-          <Ionicons name="analytics-outline" color={colors.text} size={17} /><Text style={styles.buttonText}>Teknik analiz</Text>
+          <Ionicons name="analytics-outline" color={colors.text} size={17} /><Text style={styles.buttonText}>{t("Teknik analiz")}</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${symbol} temel analiz`} onPress={onFundamentalPress}
+        <Pressable accessibilityRole="button" accessibilityLabel={symbol + " " + t("Temel analiz")} onPress={onFundamentalPress}
           style={({ pressed }) => [styles.button, styles.secondary, pressed && styles.pressed]}>
-          <Ionicons name="stats-chart-outline" color={colors.text} size={17} /><Text style={styles.buttonText}>Temel analiz</Text>
+          <Ionicons name="stats-chart-outline" color={colors.text} size={17} /><Text style={styles.buttonText}>{t("Temel analiz")}</Text>
         </Pressable>
       </View>
     </View>

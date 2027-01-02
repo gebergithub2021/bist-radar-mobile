@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/LanguageProvider";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
@@ -20,6 +21,7 @@ const sorts: { value: RadarSort; label: string }[] = [
 ];
 
 export default function RadarScreen() {
+  const { t, locale } = useLanguage();
   const [candidates, setCandidates] = useState<RadarCandidate[]>([]);
   const [minimumScore, setMinimumScore] = useState<number | null>(null);
   const [receivedAt, setReceivedAt] = useState<number | null>(null);
@@ -89,46 +91,46 @@ export default function RadarScreen() {
       ListHeaderComponent={<View style={styles.header}>
         <MarketIndicesPanel />
         <View style={styles.titleRow}>
-          <View style={styles.grow}><Text style={styles.title}>BIST 100 radar</Text><Text style={styles.caption}>Teknik ve temel tarama sonuçları</Text></View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Radarı yeniden tara" disabled={refreshing || loading} onPress={() => void loadCandidates(true)}
+          <View style={styles.grow}><Text style={styles.title}>{t("BIST 100 radar")}</Text><Text style={styles.caption}>{t("Teknik ve temel tarama sonuçları")}</Text></View>
+          <Pressable accessibilityRole="button" accessibilityLabel={t("Radarı yeniden tara")} disabled={refreshing || loading} onPress={() => void loadCandidates(true)}
             style={[styles.iconButton, (refreshing || loading) && styles.disabled]}><Ionicons name="refresh-outline" size={24} color={colors.primary} /></Pressable>
         </View>
         {initialLoading ? <View style={styles.scanCard} accessibilityLiveRegion="polite">
           <ActivityIndicator color={colors.primary} size="small" />
-          <View style={styles.grow}><Text style={styles.sectionTitle}>BIST 100 taranıyor</Text><Text style={styles.caption}>Teknik ve temel analiz sonuçları hazırlanıyor.</Text></View>
-        </View> : initialError ? <View style={styles.warning}><Ionicons name="alert-circle-outline" color={colors.warning} size={22} /><View style={styles.grow}><Text style={styles.sectionTitle}>Tarama tamamlanamadı</Text><Text style={styles.warningText}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void loadCandidates()} style={styles.strategyButton}><Text style={styles.strategyText}>Tekrar dene</Text></Pressable></View></View> : null}
+          <View style={styles.grow}><Text style={styles.sectionTitle}>{t("BIST 100 taranıyor")}</Text><Text style={styles.caption}>{t("Teknik ve temel analiz sonuçları hazırlanıyor.")}</Text></View>
+        </View> : initialError ? <View style={styles.warning}><Ionicons name="alert-circle-outline" color={colors.warning} size={22} /><View style={styles.grow}><Text style={styles.sectionTitle}>{t("Tarama tamamlanamadı")}</Text><Text style={styles.warningText}>{t(error)}</Text><Pressable accessibilityRole="button" onPress={() => void loadCandidates()} style={styles.strategyButton}><Text style={styles.strategyText}>{t("Tekrar dene")}</Text></Pressable></View></View> : null}
         {receivedAt !== null ? <>
         <View style={styles.summary}>
-          <View style={styles.metric}><Text style={styles.caption}>Dönen aday</Text><Text style={styles.metricValue}>{candidates.length}</Text></View>
-          <View style={styles.metric}><Text style={styles.caption}>Tarama eşiği</Text><Text style={styles.metricValue}>{minimumScore ?? "—"}<Text style={styles.unit}>{minimumScore === null ? "" : "/100"}</Text></Text></View>
+          <View style={styles.metric}><Text style={styles.caption}>{t("Dönen aday")}</Text><Text style={styles.metricValue}>{candidates.length}</Text></View>
+          <View style={styles.metric}><Text style={styles.caption}>{t("Tarama eşiği")}</Text><Text style={styles.metricValue}>{minimumScore ?? "—"}<Text style={styles.unit}>{minimumScore === null ? "" : "/100"}</Text></Text></View>
         </View>
-        <Text style={styles.caption} accessibilityLiveRegion="polite">{refreshing ? "Yeniden taranıyor; önceki sonuçlar gösteriliyor." : receivedAt !== null ? "Son sonuç alındı: " + new Date(receivedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" }) : "Sonuç henüz alınmadı."}</Text>
-        {error ? <View style={styles.warning}><Ionicons name="alert-circle-outline" color={colors.warning} size={20} /><Text style={styles.warningText}>Yenileme başarısız; önceki sonuçlar gösteriliyor. {error}</Text></View> : null}
+        <Text style={styles.caption} accessibilityLiveRegion="polite">{refreshing ? t("Yeniden taranıyor; önceki sonuçlar gösteriliyor.") : receivedAt !== null ? t("Son sonuç alındı: ") + new Date(receivedAt).toLocaleString(locale, { timeZone: "Europe/Istanbul" }) : t("Sonuç henüz alınmadı.")}</Text>
+        {error ? <View style={styles.warning}><Ionicons name="alert-circle-outline" color={colors.warning} size={20} /><Text style={styles.warningText}>{t("Yenileme başarısız; önceki sonuçlar gösteriliyor. ")}{t(error)}</Text></View> : null}
         <Pressable accessibilityRole="button" onPress={() => router.navigate("/strategies")} style={styles.strategyButton}>
-          <Ionicons name="options-outline" color={colors.primary} size={20} /><Text style={styles.strategyText}>Strateji oluştur</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} />
+          <Ionicons name="options-outline" color={colors.primary} size={20} /><Text style={styles.strategyText}>{t("Strateji oluştur")}</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} />
         </Pressable>
         <View style={styles.search}>
           <Ionicons name="search-outline" color={colors.subtle} size={21} />
-          <TextInput accessibilityLabel="Hisse kodu ara" autoCapitalize="characters" autoCorrect={false} maxLength={12} placeholder="Hisse kodu ara" placeholderTextColor={colors.subtle} value={query} onChangeText={setQuery} style={styles.input} returnKeyType="search" />
-          {query ? <Pressable accessibilityRole="button" accessibilityLabel="Aramayı temizle" onPress={() => setQuery("")} hitSlop={8}><Ionicons name="close-circle" color={colors.subtle} size={20} /></Pressable> : null}
+          <TextInput accessibilityLabel={t("Hisse kodu ara")} autoCapitalize="characters" autoCorrect={false} maxLength={12} placeholder={t("Hisse kodu ara")} placeholderTextColor={colors.subtle} value={query} onChangeText={setQuery} style={styles.input} returnKeyType="search" />
+          {query ? <Pressable accessibilityRole="button" accessibilityLabel={t("Aramayı temizle")} onPress={() => setQuery("")} hitSlop={8}><Ionicons name="close-circle" color={colors.subtle} size={20} /></Pressable> : null}
         </View>
         <View style={styles.chips}>
-          {filters.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: filter === item.value }} onPress={() => setFilter(item.value)} style={[styles.chip, filter === item.value && styles.selected]}><Text style={[styles.chipText, filter === item.value && styles.selectedText]}>{item.label}</Text></Pressable>)}
+          {filters.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: filter === item.value }} onPress={() => setFilter(item.value)} style={[styles.chip, filter === item.value && styles.selected]}><Text style={[styles.chipText, filter === item.value && styles.selectedText]}>{t(item.label)}</Text></Pressable>)}
         </View>
-        <Text style={styles.caption}>Sırala</Text>
+        <Text style={styles.caption}>{t("Sırala")}</Text>
         <View style={styles.chips}>
-          {sorts.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: sort === item.value }} onPress={() => setSort(item.value)} style={[styles.chip, sort === item.value && styles.selected]}><Text style={[styles.chipText, sort === item.value && styles.selectedText]}>{item.label}</Text></Pressable>)}
+          {sorts.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: sort === item.value }} onPress={() => setSort(item.value)} style={[styles.chip, sort === item.value && styles.selected]}><Text style={[styles.chipText, sort === item.value && styles.selectedText]}>{t(item.label)}</Text></Pressable>)}
         </View>
-        <View style={styles.titleRow}><Text style={styles.sectionTitle}>Adaylar</Text><Text style={styles.caption} accessibilityLiveRegion="polite">{visible.length} / {candidates.length}</Text></View>
+        <View style={styles.titleRow}><Text style={styles.sectionTitle}>{t("Adaylar")}</Text><Text style={styles.caption} accessibilityLiveRegion="polite">{visible.length} / {candidates.length}</Text></View>
         </> : <Pressable accessibilityRole="button" onPress={() => router.navigate("/strategies")} style={styles.strategyButton}>
-          <Ionicons name="options-outline" color={colors.primary} size={20} /><Text style={styles.strategyText}>Strateji oluştur</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} />
+          <Ionicons name="options-outline" color={colors.primary} size={20} /><Text style={styles.strategyText}>{t("Strateji oluştur")}</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} />
         </Pressable>}
       </View>}
       ListEmptyComponent={receivedAt === null ? undefined : <View style={styles.empty}>
         <Ionicons name="search-outline" size={30} color={colors.subtle} />
-        <Text style={styles.sectionTitle}>{candidates.length ? "Eşleşen aday yok" : "Aday sonucu yok"}</Text>
-        <Text style={styles.emptyText}>{candidates.length ? "Arama veya filtreyi değiştirebilirsin." : "Son tarama yanıtında eşiği karşılayan aday dönmedi. Bu, tüm hisselerin başarıyla tarandığı anlamına gelmez."}</Text>
-        {candidates.length ? <Pressable accessibilityRole="button" onPress={clearFilters} style={styles.strategyButton}><Text style={styles.strategyText}>Filtreleri temizle</Text></Pressable> : null}
+        <Text style={styles.sectionTitle}>{candidates.length ? t("Eşleşen aday yok") : t("Aday sonucu yok")}</Text>
+        <Text style={styles.emptyText}>{candidates.length ? t("Arama veya filtreyi değiştirebilirsin.") : t("Son tarama yanıtında eşiği karşılayan aday dönmedi. Bu, tüm hisselerin başarıyla tarandığı anlamına gelmez.")}</Text>
+        {candidates.length ? <Pressable accessibilityRole="button" onPress={clearFilters} style={styles.strategyButton}><Text style={styles.strategyText}>{t("Filtreleri temizle")}</Text></Pressable> : null}
       </View>}
       renderItem={({ item }) => <CandidateCard candidate={item}
         onTechnicalPress={() => router.push({ pathname: "/stocks/[symbol]/technical", params: { symbol: item.symbol } })}

@@ -1,3 +1,4 @@
+import { useLanguage } from "../../i18n/LanguageProvider";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -12,11 +13,12 @@ import { getRadarSnapshot, subscribeRadar } from "../../state/radarSnapshot";
 import { colors, radius, spacing } from "../../theme/tokens";
 
 type LoadState = "loading" | "ready" | "failed";
-const formatTime = (value: number | string) => new Date(value).toLocaleString("tr-TR", {
+const formatTime = (value: number | string, locale: string) => new Date(value).toLocaleString(locale, {
   timeZone: "Europe/Istanbul", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit",
 });
 
 export default function Home() {
+  const { t, locale } = useLanguage();
   const radar = useSyncExternalStore(subscribeRadar, getRadarSnapshot);
   const [health, setHealth] = useState<LoadState>("loading");
   const [newsState, setNewsState] = useState<LoadState>(newsEnabled ? "loading" : "ready");
@@ -47,11 +49,11 @@ export default function Home() {
 
   async function openArticle(item: NewsItem) {
     if (!isSafeNewsLink(item.source_id, item.url)) {
-      Alert.alert("Bağlantı güvenli değil.");
+      Alert.alert(t("Bağlantı güvenli değil."));
       return;
     }
     try { await Linking.openURL(item.url); }
-    catch { Alert.alert("Haber bağlantısı açılamadı."); }
+    catch { Alert.alert(t("Haber bağlantısı açılamadı.")); }
   }
 
   const summary = radar.summary;
@@ -63,61 +65,61 @@ export default function Home() {
     <ScrollView style={styles.page} contentContainerStyle={styles.content}
       refreshControl={<RefreshControl refreshing={health === "loading" || (newsEnabled && newsState === "loading")} onRefresh={refresh} tintColor={colors.primary} />}>
       <View style={styles.header}>
-        <View style={styles.grow}><Text style={styles.eyebrow}>PİYASA RADARI</Text><Text style={styles.title}>Piyasa özeti</Text></View>
+        <View style={styles.grow}><Text style={styles.eyebrow}>{t("PİYASA RADARI")}</Text><Text style={styles.title}>{t("Piyasa özeti")}</Text></View>
         <View style={styles.connection} accessibilityLiveRegion="polite">
           <View style={[styles.dot, { backgroundColor: connectionColor }]} />
-          <Text style={[styles.caption, { color: connectionColor }]}>{health === "ready" ? "API bağlı" : health === "failed" ? "API erişilemiyor" : "Kontrol ediliyor"}</Text>
+          <Text style={[styles.caption, { color: connectionColor }]}>{health === "ready" ? t("API bağlı") : health === "failed" ? t("API erişilemiyor") : t("Kontrol ediliyor")}</Text>
         </View>
       </View>
 
       <View style={styles.hero}>
         <View style={styles.row}>
-          <View style={styles.grow}><Text style={styles.heroLabel}>BIST 100</Text><Text style={styles.heroTitle}>Teknik radar</Text></View>
+          <View style={styles.grow}><Text style={styles.heroLabel}>BIST 100</Text><Text style={styles.heroTitle}>{t("Teknik radar")}</Text></View>
           <View style={styles.heroIcon}><Ionicons name="pulse-outline" size={32} color={colors.primary} /></View>
         </View>
         <View style={styles.metrics}>
-          <View style={styles.metric}><Text style={styles.caption}>Aday sayısı</Text><Text style={styles.metricValue}>{summary?.count ?? "—"}</Text></View>
-          <View style={styles.metric}><Text style={styles.caption}>Minimum skor</Text><Text style={styles.metricValue}>{summary ? summary.minimumScore : "—"}<Text style={styles.metricUnit}>{summary ? "/100" : ""}</Text></Text></View>
+          <View style={styles.metric}><Text style={styles.caption}>{t("Aday sayısı")}</Text><Text style={styles.metricValue}>{summary?.count ?? "—"}</Text></View>
+          <View style={styles.metric}><Text style={styles.caption}>{t("Minimum skor")}</Text><Text style={styles.metricValue}>{summary ? summary.minimumScore : "—"}<Text style={styles.metricUnit}>{summary ? "/100" : ""}</Text></Text></View>
         </View>
-        <Text style={styles.caption} accessibilityLiveRegion="polite">{radar.status === "loading" ? "Tarama devam ediyor" : radar.status === "failed" ? (summary ? "Son tarama başarısız; önceki sonuçlar" : "Tarama sonucu alınamadı") : summary ? "Son sonuç alındı: " + formatTime(summary.receivedAt) : "Bu oturumda henüz tarama yapılmadı."}</Text>
+        <Text style={styles.caption} accessibilityLiveRegion="polite">{radar.status === "loading" ? t("Tarama devam ediyor") : radar.status === "failed" ? (summary ? t("Son tarama başarısız; önceki sonuçlar") : t("Tarama sonucu alınamadı")) : summary ? t("Son sonuç alındı: ") + formatTime(summary.receivedAt, locale) : t("Bu oturumda henüz tarama yapılmadı.")}</Text>
         {summary?.leaders.length ? <View style={styles.leaders}>
           {summary.leaders.map((item) => <View key={item.symbol} style={styles.leader}>
             <Text style={styles.symbol}>{item.symbol}</Text><View style={styles.scoreTrack}><View style={[styles.scoreFill, { width: `${item.score}%` }]} /></View><Text style={styles.score}>{item.score}/100</Text>
           </View>)}
         </View> : null}
         <Pressable accessibilityRole="button" onPress={() => router.navigate("/radar")} style={styles.action}>
-          <Text style={styles.actionText}>Radarı aç</Text><Ionicons name="arrow-forward" size={20} color={colors.text} />
+          <Text style={styles.actionText}>{t("Radarı aç")}</Text><Ionicons name="arrow-forward" size={20} color={colors.text} />
         </Pressable>
       </View>
 
       <View style={styles.quickActions}>
         <Pressable accessibilityRole="button" onPress={() => router.navigate("/strategies")} style={styles.quickCard}>
-          <Ionicons name="options-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>Stratejiler</Text><Text style={styles.caption}>Kurallarını oluştur</Text>
+          <Ionicons name="options-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>{t("Stratejiler")}</Text><Text style={styles.caption}>{t("Kurallarını oluştur")}</Text>
         </Pressable>
         {newsEnabled ? <Pressable accessibilityRole="button" onPress={() => router.navigate("/news")} style={styles.quickCard}>
-          <Ionicons name="newspaper-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>Haberler</Text><Text style={styles.caption}>Resmî kaynaklar</Text>
+          <Ionicons name="newspaper-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>{t("Haberler")}</Text><Text style={styles.caption}>{t("Resmî kaynaklar")}</Text>
         </Pressable> : <Pressable accessibilityRole="button" onPress={() => router.navigate("/settings")} style={styles.quickCard}>
-          <Ionicons name="settings-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>Ayarlar</Text><Text style={styles.caption}>Bağlantı ve uygulama bilgisi</Text>
+          <Ionicons name="settings-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>{t("Ayarlar")}</Text><Text style={styles.caption}>{t("Bağlantı ve uygulama bilgisi")}</Text>
         </Pressable>}
       </View>
 
       {newsEnabled ? <>
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Son finans haberleri</Text>
-        <Pressable accessibilityRole="button" onPress={() => router.navigate("/news")} hitSlop={8}><Text style={styles.link}>Tümü</Text></Pressable>
+        <Text style={styles.sectionTitle}>{t("Son finans haberleri")}</Text>
+        <Pressable accessibilityRole="button" onPress={() => router.navigate("/news")} hitSlop={8}><Text style={styles.link}>{t("Tümü")}</Text></Pressable>
       </View>
       <View style={styles.newsCard}>
         {newsState === "loading" && !news ? <ActivityIndicator color={colors.primary} /> : null}
-        {newsState === "failed" ? <Text style={styles.notice}>{newsItems.length ? "Haberler yenilenemedi; önceki kayıtlar gösteriliyor." : "Haberler alınamadı."}</Text> : null}
-        {newsState === "ready" && news?.status === "partial" ? <Text style={styles.notice}>Bazı kaynaklar güncel değil veya erişilemiyor.</Text> : null}
-        {newsState === "ready" && !newsItems.length ? <Text style={styles.caption}>{news?.status === "disabled" ? "Haber servisi henüz etkin değil." : news?.status === "unavailable" ? "Haber kaynaklarına ulaşılamıyor." : "Listelenecek haber yok."}</Text> : null}
+        {newsState === "failed" ? <Text style={styles.notice}>{newsItems.length ? t("Haberler yenilenemedi; önceki kayıtlar gösteriliyor.") : t("Haberler alınamadı.")}</Text> : null}
+        {newsState === "ready" && news?.status === "partial" ? <Text style={styles.notice}>{t("Bazı kaynaklar güncel değil veya erişilemiyor.")}</Text> : null}
+        {newsState === "ready" && !newsItems.length ? <Text style={styles.caption}>{news?.status === "disabled" ? t("Haber servisi henüz etkin değil.") : news?.status === "unavailable" ? t("Haber kaynaklarına ulaşılamıyor.") : t("Listelenecek haber yok.")}</Text> : null}
         {newsItems.map((item, index) => <Pressable key={item.url + index} accessibilityRole="link" onPress={() => openArticle(item)} style={[styles.article, index > 0 && styles.separator]}>
           <View style={styles.row}><Text style={[styles.source, styles.grow]}>{item.source}</Text><Ionicons name="open-outline" size={17} color={colors.primary} /></View>
           <Text style={styles.articleTitle} numberOfLines={3}>{item.title}</Text>
-          <Text style={styles.caption}>{item.date_kind === "updated" ? "Güncellendi: " : "Yayın: "}{formatTime(item.timestamp)}{newsState === "failed" || news?.sources.some((s) => s.source_id === item.source_id && s.status === "stale") ? " · Önceki kayıt" : ""}</Text>
+          <Text style={styles.caption}>{item.date_kind === "updated" ? t("Güncellendi: ") : t("Yayın: ")}{formatTime(item.timestamp, locale)}{newsState === "failed" || news?.sources.some((s) => s.source_id === item.source_id && s.status === "stale") ? t(" · Önceki kayıt") : ""}</Text>
           <Text style={styles.caption}>{item.attribution}</Text>
         </Pressable>)}
-        {newsState === "failed" ? <Pressable accessibilityRole="button" onPress={refresh} style={styles.retry}><Text style={styles.link}>Tekrar dene</Text></Pressable> : null}
+        {newsState === "failed" ? <Pressable accessibilityRole="button" onPress={refresh} style={styles.retry}><Text style={styles.link}>{t("Tekrar dene")}</Text></Pressable> : null}
       </View>
       </> : null}
     </ScrollView>

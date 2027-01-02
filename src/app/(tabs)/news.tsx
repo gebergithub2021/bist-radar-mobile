@@ -1,3 +1,4 @@
+import { useLanguage } from "../../i18n/LanguageProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -16,6 +17,7 @@ export default function NewsRoute() {
 }
 
 function News() {
+  const { t, locale } = useLanguage();
   const [report, setReport] = useState<NewsResponse | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
@@ -43,18 +45,18 @@ function News() {
 
   async function open(item: NewsItem) {
     if (!isSafeNewsLink(item.source_id, item.url)) {
-      Alert.alert("Bağlantı güvenli değil.");
+      Alert.alert(t("Bağlantı güvenli değil."));
       return;
     }
     try {
       await Linking.openURL(item.url);
     } catch {
-      Alert.alert("Haber bağlantısı açılamadı.");
+      Alert.alert(t("Haber bağlantısı açılamadı."));
     }
   }
 
-  if (!report && busy) return <ScreenState title="Haberler yükleniyor" loading />;
-  if (!report || error && report.items.length === 0) return <ScreenState title="Haberler alınamadı" description={error} onRetry={load} />;
+  if (!report && busy) return <ScreenState title={t("Haberler yükleniyor")} loading />;
+  if (!report || error && report.items.length === 0) return <ScreenState title={t("Haberler alınamadı")} description={error} onRetry={load} />;
   const empty = report.status === "disabled" ? "Haber servisi henüz etkin değil."
     : report.status === "unavailable" ? "Haber kaynaklarına ulaşılamıyor."
     : "Şu anda listelenecek haber yok.";
@@ -66,14 +68,14 @@ function News() {
     data={report.items}
     keyExtractor={(item) => item.url}
     refreshControl={<RefreshControl refreshing={busy} onRefresh={load} tintColor={colors.primary} />}
-    ListHeaderComponent={notice ? <Text style={styles.notice}>{notice}</Text> : undefined}
+    ListHeaderComponent={notice ? <Text style={styles.notice}>{t(notice)}</Text> : undefined}
     ListEmptyComponent={<ScreenState title={empty} onRetry={load} />}
     renderItem={({ item }) => {
       const stale = Boolean(error) || report.sources.some((source) => source.source_id === item.source_id && source.status === "stale");
       return <Pressable accessibilityRole="link" onPress={() => open(item)} style={styles.card}>
-        <View style={styles.row}><Text style={styles.source}>{item.source}</Text>{stale ? <Text style={styles.notice}>Önceki kayıt</Text> : null}<Ionicons name="open-outline" color={colors.primary} size={18} /></View>
+        <View style={styles.row}><Text style={styles.source}>{item.source}</Text>{stale ? <Text style={styles.notice}>{t("Önceki kayıt")}</Text> : null}<Ionicons name="open-outline" color={colors.primary} size={18} /></View>
         <Text style={styles.title}>{item.title}</Text>
-        <Text style={styles.date}>{item.date_kind === "updated" ? "Güncellendi: " : "Yayın: "}{new Date(item.timestamp).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })}</Text>
+        <Text style={styles.date}>{item.date_kind === "updated" ? t("Güncellendi: ") : t("Yayın: ")}{new Date(item.timestamp).toLocaleString(locale, { timeZone: "Europe/Istanbul" })}</Text>
         <Text style={styles.date}>{item.attribution}</Text>
       </Pressable>;
     }}

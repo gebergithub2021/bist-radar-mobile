@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/LanguageProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -6,31 +7,35 @@ import { getStrategyMetrics, runStrategyScan, validateStrategy } from "../api/cl
 import { userErrorMessage } from "../api/transport";
 import ScreenState from "../components/ScreenState";
 import { buildStrategy, MAX_CONDITIONS, metricLabels, newCondition, operatorLabels, parseStrategyMetrics, parseStrategyReport, validateAcknowledgement, type DraftCondition, type Logic, type Metric, type Operator, type StrategyPayload, type StrategyReport } from "../models/strategyBuilder";
-import { formatMetric } from "../models/stockDetailView";
+import { formatMetric as baseFormatMetric } from "../models/stockDetailView";
 import { colors, radius, spacing } from "../theme/tokens";
 
 const operators = Object.keys(operatorLabels) as Operator[];
 
 function Choice({ label, value, choices, onChange, disabled }: { label: string; value: Metric; choices: Metric[]; onChange: (value: Metric) => void; disabled: boolean }) {
+  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   return <View style={styles.field}>
-    <Text style={styles.label}>{label}</Text>
-    <Pressable accessibilityRole="button" accessibilityLabel={label + ": " + metricLabels[value]} accessibilityState={{ expanded: open, disabled }} disabled={disabled} onPress={() => setOpen(!open)} style={styles.select}>
-      <Text style={styles.inputText}>{metricLabels[value]}</Text><Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.subtle} />
+    <Text style={styles.label}>{t(label)}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={t(label) + ": " + t(metricLabels[value])} accessibilityState={{ expanded: open, disabled }} disabled={disabled} onPress={() => setOpen(!open)} style={styles.select}>
+      <Text style={styles.inputText}>{t(metricLabels[value])}</Text><Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.subtle} />
     </Pressable>
     {open && !disabled ? <View style={styles.chips}>{choices.map((metric) => <Chip key={metric} label={metricLabels[metric]} selected={metric === value} onPress={() => { onChange(metric); setOpen(false); }} />)}</View> : null}
   </View>;
 }
 function Chip({ label, selected, disabled, onPress }: { label: string; selected: boolean; disabled?: boolean; onPress: () => void }) {
-  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={[styles.chip, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.chipText, selected && styles.selectedText]}>{label}</Text></Pressable>;
+  const { t } = useLanguage();
+  return <Pressable accessibilityRole="button" accessibilityState={{ selected, disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={[styles.chip, selected && styles.selected, disabled && styles.disabled]}><Text style={[styles.chipText, selected && styles.selectedText]}>{t(label)}</Text></Pressable>;
 }
 const statuses = { MATCH: "Eşleşti", NO_MATCH: "Eşleşmedi", UNKNOWN: "Belirsiz" };
 
 export default function StrategyBuilderScreen() {
+  const { t, locale } = useLanguage();
+  const formatMetric = (value: number | null) => baseFormatMetric(value, "", 2, locale);
   const [available, setAvailable] = useState<Metric[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState("");
-  const [name, setName] = useState("Yeni stratejim");
+  const [name, setName] = useState(() => t("Yeni stratejim"));
   const [logic, setLogic] = useState<Logic>("AND");
   const [conditions, setConditions] = useState<DraftCondition[]>([]);
   const [busy, setBusy] = useState<"validate" | "scan" | null>(null);
@@ -108,59 +113,59 @@ export default function StrategyBuilderScreen() {
     }
   }
 
-  if (catalogLoading) return <ScreenState title="Göstergeler yükleniyor" loading />;
-  if (catalogError || !available.length) return <ScreenState title="Strateji göstergeleri alınamadı" description={catalogError} onRetry={loadMetrics} />;
+  if (catalogLoading) return <ScreenState title={t("Göstergeler yükleniyor")} loading />;
+  if (catalogError || !available.length) return <ScreenState title={t("Strateji göstergeleri alınamadı")} description={catalogError} onRetry={loadMetrics} />;
   const disabled = busy !== null;
   return <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-    <View style={styles.titleRow}><View style={styles.grow}><Text style={styles.title}>Strateji oluştur</Text><Text style={styles.caption}>BIST 100 · teknik göstergeler</Text></View><Ionicons name="options-outline" size={28} color={colors.primary} /></View>
+    <View style={styles.titleRow}><View style={styles.grow}><Text style={styles.title}>{t("Strateji oluştur")}</Text><Text style={styles.caption}>{t("BIST 100 · teknik göstergeler")}</Text></View><Ionicons name="options-outline" size={28} color={colors.primary} /></View>
     <View style={styles.panel}>
-      <Text style={styles.label}>Strateji adı</Text>
-      <TextInput accessibilityLabel="Strateji adı" editable={!disabled} style={styles.input} value={name} maxLength={100} onChangeText={(text) => { if (!locked.current) { changed(); setName(text); } }} />
-      <Text style={styles.label}>Koşullar nasıl birleştirilsin?</Text>
+      <Text style={styles.label}>{t("Strateji adı")}</Text>
+      <TextInput accessibilityLabel={t("Strateji adı")} editable={!disabled} style={styles.input} value={name} maxLength={100} onChangeText={(text) => { if (!locked.current) { changed(); setName(text); } }} />
+      <Text style={styles.label}>{t("Koşullar nasıl birleştirilsin?")}</Text>
       <View style={styles.chips}>
-        <Chip label="VE · Tümü" selected={logic === "AND"} disabled={disabled} onPress={() => { if (!locked.current) { changed(); setLogic("AND"); } }} />
-        <Chip label="VEYA · En az biri" selected={logic === "OR"} disabled={disabled} onPress={() => { if (!locked.current) { changed(); setLogic("OR"); } }} />
+        <Chip label={t("VE · Tümü")} selected={logic === "AND"} disabled={disabled} onPress={() => { if (!locked.current) { changed(); setLogic("AND"); } }} />
+        <Chip label={t("VEYA · En az biri")} selected={logic === "OR"} disabled={disabled} onPress={() => { if (!locked.current) { changed(); setLogic("OR"); } }} />
       </View>
     </View>
-    <View style={styles.titleRow}><Text style={styles.section}>Koşullar</Text><Text style={styles.caption}>{conditions.length}/{MAX_CONDITIONS}</Text></View>
+    <View style={styles.titleRow}><Text style={styles.section}>{t("Koşullar")}</Text><Text style={styles.caption}>{conditions.length}/{MAX_CONDITIONS}</Text></View>
     {conditions.map((condition, index) => <View key={condition.id} style={styles.panel}>
-      <View style={styles.titleRow}><Text style={styles.section}>{index + 1}. koşul</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={`${index + 1}. koşulu sil`} accessibilityState={{ disabled: disabled || conditions.length === 1 }} disabled={disabled || conditions.length === 1} onPress={() => remove(condition.id)} style={[styles.iconButton, (disabled || conditions.length === 1) && styles.disabled]}><Ionicons name="trash-outline" color={colors.danger} size={20} /></Pressable>
+      <View style={styles.titleRow}><Text style={styles.section}>{index + 1}{t(". koşul")}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel={(index + 1) + ". " + t("Koşulu sil")} accessibilityState={{ disabled: disabled || conditions.length === 1 }} disabled={disabled || conditions.length === 1} onPress={() => remove(condition.id)} style={[styles.iconButton, (disabled || conditions.length === 1) && styles.disabled]}><Ionicons name="trash-outline" color={colors.danger} size={20} /></Pressable>
       </View>
-      <Choice label="Gösterge" value={condition.metric} choices={available} disabled={disabled} onChange={(metric) => edit(condition.id, { metric })} />
-      <Text style={styles.label}>Karşılaştırma</Text>
+      <Choice label={t("Gösterge")} value={condition.metric} choices={available} disabled={disabled} onChange={(metric) => edit(condition.id, { metric })} />
+      <Text style={styles.label}>{t("Karşılaştırma")}</Text>
       <View style={styles.chips}>{operators.map((operator) => <Chip key={operator} label={operatorLabels[operator]} selected={condition.operator === operator} disabled={disabled} onPress={() => edit(condition.id, { operator })} />)}</View>
       <View style={styles.chips}>
-        <Chip label="Sabit sayı" selected={condition.mode === "value"} disabled={disabled} onPress={() => edit(condition.id, { mode: "value" })} />
-        <Chip label="Diğer gösterge" selected={condition.mode === "metric"} disabled={disabled} onPress={() => edit(condition.id, { mode: "metric" })} />
+        <Chip label={t("Sabit sayı")} selected={condition.mode === "value"} disabled={disabled} onPress={() => edit(condition.id, { mode: "value" })} />
+        <Chip label={t("Diğer gösterge")} selected={condition.mode === "metric"} disabled={disabled} onPress={() => edit(condition.id, { mode: "metric" })} />
       </View>
-      {condition.mode === "value" ? <TextInput accessibilityLabel={`${index + 1}. karşılaştırma değeri`} editable={!disabled} style={styles.input} placeholder="Sayı gir" placeholderTextColor={colors.subtle} keyboardType="numbers-and-punctuation" maxLength={32} value={condition.target} onChangeText={(target) => edit(condition.id, { target })} /> : <Choice label="Karşılaştırılacak gösterge" value={condition.compareTo} choices={available} disabled={disabled} onChange={(compareTo) => edit(condition.id, { compareTo })} />}
+      {condition.mode === "value" ? <TextInput accessibilityLabel={(index + 1) + ". " + t("Karşılaştırma değeri")} editable={!disabled} style={styles.input} placeholder={t("Sayı gir")} placeholderTextColor={colors.subtle} keyboardType="numbers-and-punctuation" maxLength={32} value={condition.target} onChangeText={(target) => edit(condition.id, { target })} /> : <Choice label={t("Karşılaştırılacak gösterge")} value={condition.compareTo} choices={available} disabled={disabled} onChange={(compareTo) => edit(condition.id, { compareTo })} />}
     </View>)}
-    <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || conditions.length >= MAX_CONDITIONS }} disabled={disabled || conditions.length >= MAX_CONDITIONS} onPress={add} style={[styles.secondary, (disabled || conditions.length >= MAX_CONDITIONS) && styles.disabled]}><Ionicons name="add-circle-outline" color={colors.primary} size={20} /><Text style={styles.secondaryText}>Koşul ekle</Text></Pressable>
-    <View style={styles.panel}><Text style={styles.section}>Strateji önizlemesi</Text>
-      {conditions.map((c, i) => <Text key={c.id} style={styles.preview}>{i ? (logic === "AND" ? "VE  " : "VEYA  ") : ""}{metricLabels[c.metric]} {operatorLabels[c.operator]} {c.mode === "metric" ? metricLabels[c.compareTo] : c.target || "—"}</Text>)}
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: disabled || conditions.length >= MAX_CONDITIONS }} disabled={disabled || conditions.length >= MAX_CONDITIONS} onPress={add} style={[styles.secondary, (disabled || conditions.length >= MAX_CONDITIONS) && styles.disabled]}><Ionicons name="add-circle-outline" color={colors.primary} size={20} /><Text style={styles.secondaryText}>{t("Koşul ekle")}</Text></Pressable>
+    <View style={styles.panel}><Text style={styles.section}>{t("Strateji önizlemesi")}</Text>
+      {conditions.map((c, i) => <Text key={c.id} style={styles.preview}>{i ? (logic === "AND" ? t("VE  ") : t("VEYA  ")) : ""}{t(metricLabels[c.metric])} {operatorLabels[c.operator]} {c.mode === "metric" ? t(metricLabels[c.compareTo]) : c.target || "—"}</Text>)}
     </View>
-    <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={() => void submit("validate")} style={[styles.secondary, disabled && styles.disabled]}><Text style={styles.secondaryText}>Stratejiyi doğrula</Text></Pressable>
-    <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={() => void submit("scan")} style={[styles.primary, disabled && styles.disabled]}>{busy === "scan" ? <ActivityIndicator color={colors.text} /> : <Ionicons name="scan-outline" color={colors.text} size={20} />}<Text style={styles.primaryText}>{busy === "scan" ? "BIST 100 taranıyor..." : "Stratejiyle tara"}</Text></Pressable>
+    <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={() => void submit("validate")} style={[styles.secondary, disabled && styles.disabled]}><Text style={styles.secondaryText}>{t("Stratejiyi doğrula")}</Text></Pressable>
+    <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ disabled }} onPress={() => void submit("scan")} style={[styles.primary, disabled && styles.disabled]}>{busy === "scan" ? <ActivityIndicator color={colors.text} /> : <Ionicons name="scan-outline" color={colors.text} size={20} />}<Text style={styles.primaryText}>{busy === "scan" ? t("BIST 100 taranıyor...") : t("Stratejiyle tara")}</Text></Pressable>
     {busy === "validate" ? <ActivityIndicator color={colors.primary} /> : null}
-    {feedback ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: feedback.success ? colors.success : colors.warning }]}>{feedback.text}</Text> : null}
+    {feedback ? <Text accessibilityLiveRegion="polite" style={[styles.message, { color: feedback.success ? colors.success : colors.warning }]}>{t(feedback.text)}</Text> : null}
     {result ? <View style={styles.panel}>
-      <Text style={styles.section}>{result.request.name} · Sonuç</Text>
+      <Text style={styles.section}>{result.request.name}{t(" · Sonuç")}</Text>
       <View style={styles.chips}>
-        <Chip label={`Eşleşen (${result.report.matches.length})`} selected={resultTab === "matches"} onPress={() => { setResultTab("matches"); setExpanded(null); }} />
-        <Chip label={`Belirsiz (${result.report.unknown.length})`} selected={resultTab === "unknown"} onPress={() => { setResultTab("unknown"); setExpanded(null); }} />
+        <Chip label={t("Eşleşen") + " (" + result.report.matches.length + ")"} selected={resultTab === "matches"} onPress={() => { setResultTab("matches"); setExpanded(null); }} />
+        <Chip label={t("Belirsiz") + " (" + result.report.unknown.length + ")"} selected={resultTab === "unknown"} onPress={() => { setResultTab("unknown"); setExpanded(null); }} />
       </View>
-      <Text style={styles.caption}>Yalnızca sunucunun döndürdüğü eşleşen ve belirsiz sonuçlar. Tüm hisselerin başarıyla tarandığı anlamına gelmez.</Text>
-      {result.report[resultTab].length === 0 ? <Text style={styles.caption}>Bu grupta sonuç dönmedi.</Text> : result.report[resultTab].map((stock) => <View key={stock.symbol} style={styles.resultCard}>
+      <Text style={styles.caption}>{t("Yalnızca sunucunun döndürdüğü eşleşen ve belirsiz sonuçlar. Tüm hisselerin başarıyla tarandığı anlamına gelmez.")}</Text>
+      {result.report[resultTab].length === 0 ? <Text style={styles.caption}>{t("Bu grupta sonuç dönmedi.")}</Text> : result.report[resultTab].map((stock) => <View key={stock.symbol} style={styles.resultCard}>
         <Pressable accessibilityRole="button" accessibilityState={{ expanded: expanded === stock.symbol }} onPress={() => setExpanded(expanded === stock.symbol ? null : stock.symbol)} style={styles.titleRow}>
-          <Text style={styles.section}>{stock.symbol}</Text><Text style={{ color: stock.status === "MATCH" ? colors.primary : colors.warning }}>{statuses[stock.status]}</Text><Ionicons name={expanded === stock.symbol ? "chevron-up" : "chevron-down"} color={colors.subtle} size={18} />
+          <Text style={styles.section}>{stock.symbol}</Text><Text style={{ color: stock.status === "MATCH" ? colors.primary : colors.warning }}>{t(statuses[stock.status])}</Text><Ionicons name={expanded === stock.symbol ? "chevron-up" : "chevron-down"} color={colors.subtle} size={18} />
         </Pressable>
         {expanded === stock.symbol ? <>
           {stock.conditions.map((condition, index) => {
             const rule = result.request.rules.children[index];
-            return <View key={index} style={styles.resultCondition}><Text style={styles.label}>{metricLabels[rule.metric]} {operatorLabels[rule.operator]} {rule.compare_to ? metricLabels[rule.compare_to] : formatMetric(rule.value ?? null)}</Text><Text style={styles.caption}>Gerçekleşen: {formatMetric(condition.actual)} · Beklenen: {formatMetric(condition.expected)}</Text><Text style={styles.caption}>{statuses[condition.status]}</Text></View>;
+            return <View key={index} style={styles.resultCondition}><Text style={styles.label}>{t(metricLabels[rule.metric])} {operatorLabels[rule.operator]} {rule.compare_to ? t(metricLabels[rule.compare_to]) : formatMetric(rule.value ?? null)}</Text><Text style={styles.caption}>{t("Gerçekleşen: ")}{formatMetric(condition.actual)}{t(" · Beklenen: ")}{formatMetric(condition.expected)}</Text><Text style={styles.caption}>{t(statuses[condition.status])}</Text></View>;
           })}
-          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/stocks/[symbol]/technical", params: { symbol: stock.symbol } })} style={styles.secondary}><Text style={styles.secondaryText}>Teknik analizi aç</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} /></Pressable>
+          <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: "/stocks/[symbol]/technical", params: { symbol: stock.symbol } })} style={styles.secondary}><Text style={styles.secondaryText}>{t("Teknik analizi aç")}</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} /></Pressable>
         </> : null}
       </View>)}
     </View> : null}

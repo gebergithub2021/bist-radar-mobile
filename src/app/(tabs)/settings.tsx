@@ -1,3 +1,6 @@
+import { useLanguage } from "../../i18n/LanguageProvider";
+import { router } from "expo-router";
+import LanguageSelector from "../../components/LanguageSelector";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Constants from "expo-constants";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +14,7 @@ import { colors, radius, spacing } from "../../theme/tokens";
 type ConnectionStatus = "idle" | "checking" | "connected" | "unavailable";
 
 export default function Settings() {
+  const { t, locale } = useLanguage();
   const [status, setStatus] = useState<ConnectionStatus>("idle");
   const [checkedAt, setCheckedAt] = useState<number | null>(null);
   const [detail, setDetail] = useState("");
@@ -56,38 +60,40 @@ export default function Settings() {
       <View style={styles.brandIcon}><Ionicons name="pulse-outline" size={32} color={colors.primary} /></View>
       <View style={styles.grow}>
         <Text style={styles.heading}>BistRadarAI</Text>
-        <Text style={styles.caption}>Sürüm {version || "bilgisi yok"}</Text>
+        <Text style={styles.caption}>{t("Sürüm ")}{version || t("bilgisi yok")}</Text>
       </View>
     </View>
-    <Text accessibilityRole="header" style={styles.sectionTitle}>Bağlantı</Text>
+    <View style={styles.card}><LanguageSelector /></View>
+    <Pressable accessibilityRole="button" onPress={() => router.push("/about")} style={[styles.card, styles.row]}><Ionicons name="information-circle-outline" size={24} color={colors.primary} /><Text style={[styles.label, styles.grow]}>{t("Hakkında")}</Text><Ionicons name="chevron-forward" color={colors.primary} size={20} /></Pressable>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>{t("Bağlantı")}</Text>
     <View style={styles.card}>
       <View style={styles.row} accessibilityLiveRegion="polite">
         <View style={[styles.dot, { backgroundColor: statusColor }]} />
-        <Text style={[styles.status, { color: statusColor }]}>{statusLabel}</Text>
+        <Text style={[styles.status, { color: statusColor }]}>{t(statusLabel)}</Text>
       </View>
-      {detail ? <Text style={styles.text}>{detail}</Text> : null}
+      {detail ? <Text style={styles.text}>{t(detail)}</Text> : null}
       <Text style={styles.caption}>{checkedAt && !busy
-        ? "Son kontrol: " + new Date(checkedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })
-        : "API erişimini doğrulayabilirsiniz."}</Text>
+        ? t("Son kontrol: ") + new Date(checkedAt).toLocaleString(locale, { timeZone: "Europe/Istanbul" })
+        : t("API erişimini doğrulayabilirsiniz.")}</Text>
       <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }}
         disabled={busy} onPress={check} style={[styles.button, busy && styles.disabled]}>
         {busy ? <ActivityIndicator color={colors.text} /> : <Ionicons name="refresh-outline" color={colors.text} size={20} />}
-        <Text style={styles.buttonText}>{busy ? "Kontrol ediliyor" : "Bağlantıyı kontrol et"}</Text>
+        <Text style={styles.buttonText}>{busy ? t("Kontrol ediliyor") : t("Bağlantıyı kontrol et")}</Text>
       </Pressable>
-      <Text style={styles.caption}>Başarılı bağlantı, tüm veri kaynaklarının güncel olduğunu garanti etmez.</Text>
+      <Text style={styles.caption}>{t("Başarılı bağlantı, tüm veri kaynaklarının güncel olduğunu garanti etmez.")}</Text>
     </View>
-    <Text accessibilityRole="header" style={styles.sectionTitle}>Veri kapsamı</Text>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>{t("Veri kapsamı")}</Text>
     <View style={styles.card}>
-      <Text style={styles.label}>Teknik radar · BIST 100</Text>
-      <Text style={styles.text}>Skorlar teknik göstergelere dayanır. Eksik veya doğrulanamayan veriler geçerli sinyal olarak değerlendirilmemelidir.</Text>
+      <Text style={styles.label}>{t("Teknik radar · BIST 100")}</Text>
+      <Text style={styles.text}>{t("Skorlar teknik göstergelere dayanır. Eksik veya doğrulanamayan veriler geçerli sinyal olarak değerlendirilmemelidir.")}</Text>
       <View style={styles.separator} />
-      <Text style={styles.label}>Şirket bildirimleri · KAP</Text>
-      <Text style={styles.text}>KAP erişimi ve veri durumu hisse analizinde ayrı gösterilir.</Text>
-      {newsEnabled ? <><View style={styles.separator} /><Text style={styles.label}>Finans haberleri</Text><Text style={styles.text}>Kaynak durumu ve yayın bilgisi haber ekranında gösterilir.</Text></> : null}
+      <Text style={styles.label}>{t("Şirket bildirimleri · KAP")}</Text>
+      <Text style={styles.text}>{t("KAP erişimi ve veri durumu hisse analizinde ayrı gösterilir.")}</Text>
+      {newsEnabled ? <><View style={styles.separator} /><Text style={styles.label}>{t("Finans haberleri")}</Text><Text style={styles.text}>{t("Kaynak durumu ve yayın bilgisi haber ekranında gösterilir.")}</Text></> : null}
     </View>
-    <Text accessibilityRole="header" style={styles.sectionTitle}>Bilgilendirme</Text>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>{t("Bilgilendirme")}</Text>
     <View style={styles.card}>
-      <Text style={styles.text}>Piyasa verileri gecikmeli veya eksik olabilir. Analizler yatırım tavsiyesi değildir; alım veya satım garantisi vermez.</Text>
+      <Text style={styles.text}>{t("Piyasa verileri gecikmeli veya eksik olabilir. Analizler yatırım tavsiyesi değildir; alım veya satım garantisi vermez.")}</Text>
     </View>
   </ScrollView>;
 }

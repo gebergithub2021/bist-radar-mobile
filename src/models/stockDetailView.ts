@@ -96,15 +96,15 @@ export function signedBarFractions(values: readonly (number | null)[]): (number 
   const scale = Math.max(0, ...clean.map((v) => Math.abs(v ?? 0)));
   return clean.map((v) => v === null ? null : scale === 0 ? 0 : v / scale);
 }
-export function formatMetric(value: number | null, suffix = "", digits = 2): string {
+export function formatMetric(value: number | null, suffix = "", digits = 2, locale = "tr-TR"): string {
   return value === null || !Number.isFinite(value) ? "—"
-    : (Math.abs(value) >= 1e12 ? value.toExponential(digits) : value.toLocaleString("tr-TR", { minimumFractionDigits: digits, maximumFractionDigits: digits })) + suffix;
+    : (Math.abs(value) >= 1e12 ? value.toExponential(digits) : value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })) + suffix;
 }
-export function formatMoney(value: number | null): string {
+export function formatMoney(value: number | null, locale = "tr-TR"): string {
   if (value === null || !Number.isFinite(value)) return "—";
   const abs = Math.abs(value);
-  if (abs >= 1e9) return formatMetric(value / 1e9, " Mr ₺");
-  if (abs >= 1e6) return formatMetric(value / 1e6, " Mn ₺");
-  if (abs >= 1e3) return formatMetric(value / 1e3, " Bin ₺");
-  return formatMetric(value, " ₺");
+  if (abs >= 1e9) return formatMetric(value / 1e9, locale === "tr-TR" ? " Mr ₺" : " bn TRY", 2, locale);
+  if (abs >= 1e6) return formatMetric(value / 1e6, locale === "tr-TR" ? " Mn ₺" : " m TRY", 2, locale);
+  if (abs >= 1e3) return formatMetric(value / 1e3, locale === "tr-TR" ? " Bin ₺" : " k TRY", 2, locale);
+  return formatMetric(value, locale === "tr-TR" ? " ₺" : " TRY", 2, locale);
 }

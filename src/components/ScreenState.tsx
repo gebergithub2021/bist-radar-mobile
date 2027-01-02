@@ -1,15 +1,17 @@
+import { useLanguage } from "../i18n/LanguageProvider";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { colors, radius, spacing } from "../theme/tokens";
 
 export default function ScreenState({ title, description, loading, onRetry }: {
   title: string; description?: string; loading?: boolean; onRetry?: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <View style={styles.container} accessibilityLiveRegion="polite">
       {loading ? <ActivityIndicator color={colors.primary} size="large" /> : null}
-      <Text style={styles.title}>{title}</Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
-      {onRetry ? <Pressable accessibilityRole="button" onPress={onRetry} style={styles.button}><Text style={styles.buttonText}>Tekrar Dene</Text></Pressable> : null}
+      <Text style={styles.title}>{t(title)}</Text>
+      {description ? <Text style={styles.description}>{t(description)}</Text> : null}
+      {onRetry ? <Pressable accessibilityRole="button" onPress={onRetry} style={styles.button}><Text style={styles.buttonText}>{t("Tekrar Dene")}</Text></Pressable> : null}
     </View>
   );
 }

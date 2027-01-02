@@ -1,43 +1,49 @@
+import { useLanguage } from "../i18n/LanguageProvider";
 import type { ReactNode } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { signedBarFractions } from "../models/stockDetailView";
 import { colors, radius, spacing } from "../theme/tokens";
 
 export function Panel({ title, children, description }: { title: string; children: ReactNode; description?: string }) {
-  return <View style={styles.panel}><Text style={styles.title}>{title}</Text>{description ? <Text style={styles.caption}>{description}</Text> : null}{children}</View>;
+  const { t } = useLanguage();
+  return <View style={styles.panel}><Text style={styles.title}>{t(title)}</Text>{description ? <Text style={styles.caption}>{t(description)}</Text> : null}{children}</View>;
 }
 export function MetricGrid({ rows }: { rows: readonly { label: string; value: string }[] }) {
+  const { t } = useLanguage();
   return <View style={styles.grid}>{rows.map(({ label, value }) => <View key={label} style={styles.metric}>
-    <Text style={styles.caption}>{label}</Text><Text style={styles.value}>{value}</Text>
+    <Text style={styles.caption}>{t(label)}</Text><Text style={styles.value}>{value}</Text>
   </View>)}</View>;
 }
 export function MetricRows({ rows }: { rows: readonly { label: string; value: string }[] }) {
+  const { t } = useLanguage();
   return <View>{rows.map(({ label, value }, index) => <View key={label} style={[styles.row, index > 0 && styles.line]}>
-    <Text style={styles.rowLabel}>{label}</Text><Text style={styles.rowValue}>{value}</Text>
+    <Text style={styles.rowLabel}>{t(label)}</Text><Text style={styles.rowValue}>{value}</Text>
   </View>)}</View>;
 }
 export function ScaleBar({ label, value, max }: { label: string; value: number | null; max: number }) {
+  const { t, locale } = useLanguage();
   const valid = value !== null && Number.isFinite(value) && value >= 0 && value <= max && max > 0;
   return <View style={styles.barGroup}>
-    <View style={styles.row}><Text style={styles.rowLabel}>{label}</Text><Text style={styles.rowValue}>{valid ? value.toLocaleString("tr-TR", { maximumFractionDigits: 1 }) + "/" + max : "—"}</Text></View>
-    <View style={styles.track} accessibilityLabel={valid ? label + ": " + value + " / " + max : label + ": veri yok"}>
+    <View style={styles.row}><Text style={styles.rowLabel}>{t(label)}</Text><Text style={styles.rowValue}>{valid ? value.toLocaleString(locale, { maximumFractionDigits: 1 }) + "/" + max : "—"}</Text></View>
+    <View style={styles.track} accessibilityLabel={valid ? t(label) + ": " + value + " / " + max : t(label) + ": " + t("Veri yok")}>
       {valid ? <View style={[styles.fill, { width: `${value / max * 100}%` }]} /> : null}
     </View>
   </View>;
 }
 export function SignedBars({ rows, format }: { rows: readonly { label: string; value: number | null }[]; format: (value: number | null) => string }) {
+  const { t } = useLanguage();
   const fractions = signedBarFractions(rows.map((row) => row.value));
   return <View style={styles.chart}>{rows.map((row, index) => {
     const fraction = fractions[index];
     return <View key={row.label} style={styles.barGroup}>
-      <View style={styles.row}><Text style={styles.rowLabel}>{row.label}</Text><Text style={styles.rowValue}>{format(row.value)}</Text></View>
-      <View style={styles.signedTrack} accessibilityLabel={row.label + ": " + format(row.value)}>
+      <View style={styles.row}><Text style={styles.rowLabel}>{t(row.label)}</Text><Text style={styles.rowValue}>{format(row.value)}</Text></View>
+      <View style={styles.signedTrack} accessibilityLabel={t(row.label) + ": " + format(row.value)}>
         <View style={styles.half}>{fraction !== null && fraction < 0 ? <View style={[styles.negative, { width: `${Math.abs(fraction) * 100}%` }]} /> : null}</View>
         <View style={styles.zero} />
         <View style={styles.halfPositive}>{fraction !== null && fraction > 0 ? <View style={[styles.positive, { width: `${fraction * 100}%` }]} /> : null}</View>
       </View>
     </View>;
-  })}<View style={styles.axis}><Text style={styles.caption}>Negatif</Text><Text style={styles.caption}>0</Text><Text style={styles.caption}>Pozitif</Text></View></View>;
+  })}<View style={styles.axis}><Text style={styles.caption}>{t("Negatif")}</Text><Text style={styles.caption}>0</Text><Text style={styles.caption}>{t("Pozitif")}</Text></View></View>;
 }
 const styles = StyleSheet.create({
   panel: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },

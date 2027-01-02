@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n/LanguageProvider";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -6,10 +7,12 @@ import { indexSymbols, parseMarketIndices, type IndexSnapshot } from "../models/
 import { colors, radius, spacing } from "../theme/tokens";
 
 const labels = { XU100: "BIST 100", XU030: "BIST 30", XBANK: "BIST Banka" };
-const formatter = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const dateLabel = (value: string) => value.split("-").reverse().join(".");
+
 
 export default function MarketIndicesPanel() {
+  const { t, locale } = useLanguage();
+  const formatter = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const dateLabel = (value: string) => new Date(value + "T00:00:00Z").toLocaleDateString(locale, { timeZone: "UTC" });
   const [snapshot, setSnapshot] = useState<IndexSnapshot | null>(null);
   const [busy, setBusy] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -41,10 +44,10 @@ export default function MarketIndicesPanel() {
   return <View style={styles.panel}>
     <View style={styles.header}>
       <View style={styles.grow}>
-        <Text style={styles.heading}>Piyasa endeksleri</Text>
-        <Text style={styles.caption}>Önceki tarihli günlük veri · bugün hariç</Text>
+        <Text style={styles.heading}>{t("Piyasa endeksleri")}</Text>
+        <Text style={styles.caption}>{t("Önceki tarihli günlük veri · bugün hariç")}</Text>
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel="Endeksleri yenile" accessibilityState={{ disabled: busy, busy }}
+      <Pressable accessibilityRole="button" accessibilityLabel={t("Endeksleri yenile")} accessibilityState={{ disabled: busy, busy }}
         disabled={busy} onPress={() => void load()} style={styles.refresh}>
         {busy ? <ActivityIndicator color={colors.primary} /> : <Ionicons name="refresh-outline" size={22} color={colors.primary} />}
       </Pressable>
@@ -55,16 +58,16 @@ export default function MarketIndicesPanel() {
         const change = quote?.change_percent;
         const changeColor = typeof change !== "number" || change === 0 ? colors.subtle : change > 0 ? colors.success : colors.danger;
         return <View key={symbol} style={styles.card}>
-          <Text style={styles.label}>{labels[symbol]}</Text>
+          <Text style={styles.label}>{t(labels[symbol])}</Text>
           <Text style={styles.value}>{quote?.close != null ? formatter.format(quote.close) : "—"}</Text>
           <Text style={[styles.change, { color: changeColor }]}>{typeof change === "number" ? `${change > 0 ? "+" : ""}${formatter.format(change)}%` : "—"}</Text>
-          <Text style={styles.caption}>{quote?.date ? dateLabel(quote.date) : "Veri yok"}</Text>
+          <Text style={styles.caption}>{quote?.date ? dateLabel(quote.date) : t("Veri yok")}</Text>
         </View>;
       })}
     </View>
-    {failed ? <Text style={styles.notice} accessibilityLiveRegion="polite">{snapshot ? "Endeksler yenilenemedi; önceki veriler gösteriliyor." : "Endeks verileri alınamadı."}</Text>
-      : snapshot?.status === "partial" || snapshot?.status === "unavailable" ? <Text style={styles.notice}>Bazı endeks verileri alınamadı.</Text> : null}
-    {snapshot && snapshot.status !== "disabled" ? <Text style={styles.caption}>Yahoo Finance · yerel geliştirme verisi</Text> : null}
+    {failed ? <Text style={styles.notice} accessibilityLiveRegion="polite">{snapshot ? t("Endeksler yenilenemedi; önceki veriler gösteriliyor.") : t("Endeks verileri alınamadı.")}</Text>
+      : snapshot?.status === "partial" || snapshot?.status === "unavailable" ? <Text style={styles.notice}>{t("Bazı endeks verileri alınamadı.")}</Text> : null}
+    {snapshot && snapshot.status !== "disabled" ? <Text style={styles.caption}>{t("Yahoo Finance · yerel geliştirme verisi")}</Text> : null}
   </View>;
 }
 
