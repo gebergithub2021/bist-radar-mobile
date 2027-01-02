@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { getBist100Analysis } from "../api/client";
 import { userErrorMessage } from "../api/transport";
 import CandidateCard from "../components/CandidateCard";
-import ScreenState from "../components/ScreenState";
+import MarketIndicesPanel from "../components/MarketIndicesPanel";
 import { parseRadarSummary } from "../models/dashboard";
 import { projectRadarCandidates, selectRadarCandidates, type RadarCandidate, type RadarFilter, type RadarSort } from "../models/radarView";
 import { beginRadarScan, finishRadarScan } from "../state/radarSnapshot";
@@ -74,8 +74,8 @@ export default function RadarScreen() {
   }, [loadCandidates, cancelScan]);
 
   const clearFilters = () => { setQuery(""); setFilter("all"); };
-  if (loading && receivedAt === null) return <ScreenState title="BIST 100 taranıyor" description="Teknik ve temel analiz sonuçları hazırlanıyor." loading />;
-  if (error && receivedAt === null) return <ScreenState title="Radar verileri alınamadı" description={error} onRetry={() => void loadCandidates()} />;
+  const initialLoading = receivedAt === null && (loading || refreshing);
+  const initialError = receivedAt === null && Boolean(error);
 
   return (
     <FlatList
@@ -87,11 +87,17 @@ export default function RadarScreen() {
       ItemSeparatorComponent={() => <View style={styles.separator} />}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void loadCandidates(true)} tintColor={colors.primary} />}
       ListHeaderComponent={<View style={styles.header}>
+        <MarketIndicesPanel />
         <View style={styles.titleRow}>
           <View style={styles.grow}><Text style={styles.title}>BIST 100 radar</Text><Text style={styles.caption}>Teknik ve temel tarama sonuçları</Text></View>
           <Pressable accessibilityRole="button" accessibilityLabel="Radarı yeniden tara" disabled={refreshing || loading} onPress={() => void loadCandidates(true)}
             style={[styles.iconButton, (refreshing || loading) && styles.disabled]}><Ionicons name="refresh-outline" size={24} color={colors.primary} /></Pressable>
         </View>
+        {initialLoading ? <View style={styles.scanCard} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={colors.primary} size="small" />
+          <View style={styles.grow}><Text style={styles.sectionTitle}>BIST 100 taranıyor</Text><Text style={styles.caption}>Teknik ve temel analiz sonuçları hazırlanıyor.</Text></View>
+        </View> : initialError ? <View style={styles.warning}><Ionicons name="alert-circle-outline" color={colors.warning} size={22} /><View style={styles.grow}><Text style={styles.sectionTitle}>Tarama tamamlanamadı</Text><Text style={styles.warningText}>{error}</Text><Pressable accessibilityRole="button" onPress={() => void loadCandidates()} style={styles.strategyButton}><Text style={styles.strategyText}>Tekrar dene</Text></Pressable></View></View> : null}
+        {receivedAt !== null ? <>
         <View style={styles.summary}>
           <View style={styles.metric}><Text style={styles.caption}>Dönen aday</Text><Text style={styles.metricValue}>{candidates.length}</Text></View>
           <View style={styles.metric}><Text style={styles.caption}>Tarama eşiği</Text><Text style={styles.metricValue}>{minimumScore ?? "—"}<Text style={styles.unit}>{minimumScore === null ? "" : "/100"}</Text></Text></View>
@@ -114,8 +120,11 @@ export default function RadarScreen() {
           {sorts.map((item) => <Pressable key={item.value} accessibilityRole="button" accessibilityState={{ selected: sort === item.value }} onPress={() => setSort(item.value)} style={[styles.chip, sort === item.value && styles.selected]}><Text style={[styles.chipText, sort === item.value && styles.selectedText]}>{item.label}</Text></Pressable>)}
         </View>
         <View style={styles.titleRow}><Text style={styles.sectionTitle}>Adaylar</Text><Text style={styles.caption} accessibilityLiveRegion="polite">{visible.length} / {candidates.length}</Text></View>
+        </> : <Pressable accessibilityRole="button" onPress={() => router.navigate("/strategies")} style={styles.strategyButton}>
+          <Ionicons name="options-outline" color={colors.primary} size={20} /><Text style={styles.strategyText}>Strateji oluştur</Text><Ionicons name="chevron-forward" color={colors.primary} size={18} />
+        </Pressable>}
       </View>}
-      ListEmptyComponent={<View style={styles.empty}>
+      ListEmptyComponent={receivedAt === null ? undefined : <View style={styles.empty}>
         <Ionicons name="search-outline" size={30} color={colors.subtle} />
         <Text style={styles.sectionTitle}>{candidates.length ? "Eşleşen aday yok" : "Aday sonucu yok"}</Text>
         <Text style={styles.emptyText}>{candidates.length ? "Arama veya filtreyi değiştirebilirsin." : "Son tarama yanıtında eşiği karşılayan aday dönmedi. Bu, tüm hisselerin başarıyla tarandığı anlamına gelmez."}</Text>
@@ -138,6 +147,7 @@ const styles = StyleSheet.create({
   caption: { color: colors.subtle, fontSize: 12, lineHeight: 18 },
   iconButton: { backgroundColor: colors.surfaceRaised, borderRadius: radius.md, width: 46, height: 46, justifyContent: "center", alignItems: "center" },
   disabled: { opacity: 0.5 },
+  scanCard: { flexDirection: "row", alignItems: "center", gap: spacing.md, padding: spacing.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, borderRadius: radius.lg },
   summary: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm },
   metric: { flex: 1, backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, gap: 4 },
   metricValue: { color: colors.text, fontSize: 30, fontWeight: "800", fontVariant: ["tabular-nums"] },

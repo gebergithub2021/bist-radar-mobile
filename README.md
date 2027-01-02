@@ -145,3 +145,17 @@ The registry reported GHSA-2xrw-5p2q-h55j for the transitive
 `js-yaml@4.3.2` dependency. A compatible, non-forced lockfile-only update
 resolved it to 4.4.1; no other dependency changed. Both full and production
 npm audits returned zero findings after the update. Recheck before release.
+
+## Radar market overview
+
+The radar keeps its header visible while the BIST 100 request runs. The
+optional index panel requests /market/indices independently and can refresh
+without restarting the scan. While an initial scan is pending no empty result
+or invented candidate count is shown. Existing results remain visible on
+subsequent scans.
+
+For private local development only, the backend can opt in using
+BIST_RADAR_DEV_INDICES=true. The panel displays dated daily observations
+excluding today's Istanbul date, not live quotes. The backend defaults to
+disabled; when disabled the panel is hidden. Do not enable Yahoo-sourced
+index redistribution for public/commercial releases without appropriate rights.

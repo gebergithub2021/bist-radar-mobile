@@ -46,3 +46,8 @@ export function runStrategyScan(strategy: StrategyPayload): Promise<unknown> {
 export function getNews(): Promise<NewsResponse> {
   return request("/news?limit=100", { allowedStatuses: [503] });
 }
+
+/** Independent of the expensive scanner. */
+export function getMarketIndices(): Promise<unknown> {
+  return request("/market/indices", { timeoutMs: 25_000 });
+}
