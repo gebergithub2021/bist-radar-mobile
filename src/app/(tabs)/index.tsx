@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { ActivityIndicator, Alert, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { getHealth, getNews } from "../../api/client";
+import { newsEnabled } from "../../config/features";
 import { isHealthy } from "../../models/dashboard";
 import type { NewsItem, NewsResponse } from "../../models/news";
 import { isSafeNewsLink, parseNewsResponse } from "../../models/newsValidation";
@@ -18,22 +19,22 @@ const formatTime = (value: number | string) => new Date(value).toLocaleString("t
 export default function Home() {
   const radar = useSyncExternalStore(subscribeRadar, getRadarSnapshot);
   const [health, setHealth] = useState<LoadState>("loading");
-  const [newsState, setNewsState] = useState<LoadState>("loading");
+  const [newsState, setNewsState] = useState<LoadState>(newsEnabled ? "loading" : "ready");
   const [news, setNews] = useState<NewsResponse | null>(null);
   const generation = useRef(0);
 
   const refresh = useCallback(async () => {
     const id = ++generation.current;
     setHealth("loading");
-    setNewsState("loading");
+    if (newsEnabled) setNewsState("loading");
     await Promise.allSettled([
       getHealth().then((value) => {
         if (id === generation.current) setHealth(isHealthy(value) ? "ready" : "failed");
       }).catch(() => { if (id === generation.current) setHealth("failed"); }),
-      getNews().then((value) => {
+      ...(newsEnabled ? [getNews().then((value) => {
         const report = parseNewsResponse(value);
         if (id === generation.current) { setNews(report); setNewsState("ready"); }
-      }).catch(() => { if (id === generation.current) setNewsState("failed"); }),
+      }).catch(() => { if (id === generation.current) setNewsState("failed"); })] : []),
     ]);
   }, []);
 
@@ -60,7 +61,7 @@ export default function Home() {
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={styles.content}
-      refreshControl={<RefreshControl refreshing={health === "loading" || newsState === "loading"} onRefresh={refresh} tintColor={colors.primary} />}>
+      refreshControl={<RefreshControl refreshing={health === "loading" || (newsEnabled && newsState === "loading")} onRefresh={refresh} tintColor={colors.primary} />}>
       <View style={styles.header}>
         <View style={styles.grow}><Text style={styles.eyebrow}>PİYASA RADARI</Text><Text style={styles.title}>Piyasa özeti</Text></View>
         <View style={styles.connection} accessibilityLiveRegion="polite">
@@ -93,11 +94,14 @@ export default function Home() {
         <Pressable accessibilityRole="button" onPress={() => router.navigate("/strategies")} style={styles.quickCard}>
           <Ionicons name="options-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>Stratejiler</Text><Text style={styles.caption}>Kurallarını oluştur</Text>
         </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => router.navigate("/news")} style={styles.quickCard}>
+        {newsEnabled ? <Pressable accessibilityRole="button" onPress={() => router.navigate("/news")} style={styles.quickCard}>
           <Ionicons name="newspaper-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>Haberler</Text><Text style={styles.caption}>Resmî kaynaklar</Text>
-        </Pressable>
+        </Pressable> : <Pressable accessibilityRole="button" onPress={() => router.navigate("/settings")} style={styles.quickCard}>
+          <Ionicons name="settings-outline" color={colors.primary} size={26} /><Text style={styles.cardTitle}>Ayarlar</Text><Text style={styles.caption}>Bağlantı ve uygulama bilgisi</Text>
+        </Pressable>}
       </View>
 
+      {newsEnabled ? <>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>Son finans haberleri</Text>
         <Pressable accessibilityRole="button" onPress={() => router.navigate("/news")} hitSlop={8}><Text style={styles.link}>Tümü</Text></Pressable>
@@ -115,6 +119,7 @@ export default function Home() {
         </Pressable>)}
         {newsState === "failed" ? <Pressable accessibilityRole="button" onPress={refresh} style={styles.retry}><Text style={styles.link}>Tekrar dene</Text></Pressable> : null}
       </View>
+      </> : null}
     </ScrollView>
   );
 }

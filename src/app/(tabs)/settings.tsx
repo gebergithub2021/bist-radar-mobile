@@ -1,37 +1,114 @@
-import { useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import Constants from "expo-constants";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getHealth } from "../../api/client";
 import { userErrorMessage } from "../../api/transport";
+import { newsEnabled } from "../../config/features";
+import { isHealthy } from "../../models/dashboard";
 import { colors, radius, spacing } from "../../theme/tokens";
 
+type ConnectionStatus = "idle" | "checking" | "connected" | "unavailable";
+
 export default function Settings() {
-  const [status, setStatus] = useState("Henüz kontrol edilmedi.");
-  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState<ConnectionStatus>("idle");
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [detail, setDetail] = useState("");
+  const generation = useRef(0);
+  const pending = useRef(false);
+  useEffect(() => () => { ++generation.current; pending.current = false; }, []);
+
   async function check() {
-    if (busy) return;
-    setBusy(true);
+    if (pending.current) return;
+    pending.current = true;
+    const id = ++generation.current;
+    setStatus("checking");
+    setDetail("");
     try {
       const result = await getHealth();
-      setStatus(result.status === "ok" ? "Backend erişilebilir." : "Backend sağlıklı durum bildirmedi.");
+      if (id !== generation.current) return;
+      setStatus(isHealthy(result) ? "connected" : "unavailable");
     } catch (error) {
-      setStatus(userErrorMessage(error, "Bağlantı kontrolü başarısız."));
+      if (id !== generation.current) return;
+      setStatus("unavailable");
+      setDetail(userErrorMessage(error, "Bağlantı kontrolü başarısız."));
     } finally {
-      setBusy(false);
+      if (id === generation.current) {
+        pending.current = false;
+        setCheckedAt(Date.now());
+      }
     }
   }
+
+  const statusLabel = {
+    idle: "Henüz kontrol edilmedi",
+    checking: "Kontrol ediliyor",
+    connected: "API erişilebilir",
+    unavailable: "API doğrulanamadı",
+  }[status];
+  const statusColor = status === "connected" ? colors.success
+    : status === "unavailable" ? colors.danger : colors.subtle;
+  const busy = status === "checking";
+  const version = Constants.expoConfig?.version;
+
   return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-    <Text style={styles.heading}>Bağlantı durumu</Text>
-    <Text style={styles.text} accessibilityLiveRegion="polite">{status}</Text>
-    <Pressable accessibilityRole="button" disabled={busy} onPress={check} style={styles.button}>
-      {busy ? <ActivityIndicator color={colors.text} /> : <Text style={styles.buttonText}>Bağlantıyı kontrol et</Text>}
-    </Pressable>
+    <View style={styles.brand}>
+      <View style={styles.brandIcon}><Ionicons name="pulse-outline" size={32} color={colors.primary} /></View>
+      <View style={styles.grow}>
+        <Text style={styles.heading}>BistRadarAI</Text>
+        <Text style={styles.caption}>Sürüm {version || "bilgisi yok"}</Text>
+      </View>
+    </View>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>Bağlantı</Text>
+    <View style={styles.card}>
+      <View style={styles.row} accessibilityLiveRegion="polite">
+        <View style={[styles.dot, { backgroundColor: statusColor }]} />
+        <Text style={[styles.status, { color: statusColor }]}>{statusLabel}</Text>
+      </View>
+      {detail ? <Text style={styles.text}>{detail}</Text> : null}
+      <Text style={styles.caption}>{checkedAt && !busy
+        ? "Son kontrol: " + new Date(checkedAt).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul" })
+        : "API erişimini doğrulayabilirsiniz."}</Text>
+      <Pressable accessibilityRole="button" accessibilityState={{ disabled: busy, busy }}
+        disabled={busy} onPress={check} style={[styles.button, busy && styles.disabled]}>
+        {busy ? <ActivityIndicator color={colors.text} /> : <Ionicons name="refresh-outline" color={colors.text} size={20} />}
+        <Text style={styles.buttonText}>{busy ? "Kontrol ediliyor" : "Bağlantıyı kontrol et"}</Text>
+      </Pressable>
+      <Text style={styles.caption}>Başarılı bağlantı, tüm veri kaynaklarının güncel olduğunu garanti etmez.</Text>
+    </View>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>Veri kapsamı</Text>
+    <View style={styles.card}>
+      <Text style={styles.label}>Teknik radar · BIST 100</Text>
+      <Text style={styles.text}>Skorlar teknik göstergelere dayanır. Eksik veya doğrulanamayan veriler geçerli sinyal olarak değerlendirilmemelidir.</Text>
+      <View style={styles.separator} />
+      <Text style={styles.label}>Şirket bildirimleri · KAP</Text>
+      <Text style={styles.text}>KAP erişimi ve veri durumu hisse analizinde ayrı gösterilir.</Text>
+      {newsEnabled ? <><View style={styles.separator} /><Text style={styles.label}>Finans haberleri</Text><Text style={styles.text}>Kaynak durumu ve yayın bilgisi haber ekranında gösterilir.</Text></> : null}
+    </View>
+    <Text accessibilityRole="header" style={styles.sectionTitle}>Bilgilendirme</Text>
+    <View style={styles.card}>
+      <Text style={styles.text}>Piyasa verileri gecikmeli veya eksik olabilir. Analizler yatırım tavsiyesi değildir; alım veya satım garantisi vermez.</Text>
+    </View>
   </ScrollView>;
 }
+
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.md },
-  heading: { color: colors.text, fontSize: 22, fontWeight: "700" },
-  text: { color: colors.muted, fontSize: 15 },
-  button: { backgroundColor: colors.action, padding: spacing.md, borderRadius: radius.md, alignItems: "center" },
-  buttonText: { color: colors.text, fontWeight: "700" },
+  content: { padding: spacing.md, paddingBottom: spacing.xl, gap: spacing.md },
+  brand: { flexDirection: "row", alignItems: "center", gap: spacing.md, paddingVertical: spacing.sm },
+  brandIcon: { backgroundColor: colors.surfaceRaised, padding: spacing.md, borderRadius: radius.lg },
+  grow: { flex: 1 },
+  heading: { color: colors.text, fontSize: 25, fontWeight: "800" },
+  caption: { color: colors.subtle, fontSize: 12, lineHeight: 18 },
+  sectionTitle: { color: colors.text, fontWeight: "700", fontSize: 18 },
+  card: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, padding: spacing.md, gap: spacing.sm },
+  row: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  dot: { width: 9, height: 9, borderRadius: 5 },
+  status: { fontSize: 15, fontWeight: "700", flex: 1 },
+  label: { color: colors.text, fontSize: 15, fontWeight: "700" },
+  text: { color: colors.muted, fontSize: 14, lineHeight: 21 },
+  separator: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, marginVertical: spacing.xs },
+  button: { backgroundColor: colors.action, padding: spacing.md, borderRadius: radius.md, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  disabled: { opacity: 0.7 },
+  buttonText: { color: colors.text, fontWeight: "700", flexShrink: 1 },
 });

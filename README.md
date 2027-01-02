@@ -1,7 +1,7 @@
 # BistRadarAI Mobile
 
 Expo SDK 58 / React Native 0.88 / TypeScript. Development branch contains the
-first mobile foundation package: Expo Router, shared dark theme, five tabs,
+mobile redesign: Expo Router, shared dark theme, four default tabs,
 centralized API requests, preserved radar and analysis screens, and an initial
 read-only news screen. The strategy screen now validates and executes a user-defined BIST 100 scan.
 
@@ -12,7 +12,7 @@ app session, including the returned candidate count, minimum score and up to
 three highest technical scores. It does not trigger another expensive scan,
 claim live index quotes, or persist results across restarts. The timestamp is
 the time the client received the scan response, not an exchange quote time.
-The lightweight health and news requests are independent and refreshable.
+The lightweight health request and optional news request are independent and refreshable.
 Previous results are explicitly marked when a reload fails. News previews use
 the existing publisher allowlist and attribution, with external article links.
 
@@ -69,8 +69,8 @@ npm run lint
 npx expo start
 ```
 
-Run the backend separately on port 8000, with the approved sources configured
-for development tests only:
+Run the backend separately on port 8000. To test the existing general
+news module during development, separately configure the permitted sources:
 
 ```powershell
 $env:BIST_RADAR_NEWS_SOURCES = "fed,ecb,sec,bls_cpi,bls_employment"
@@ -89,8 +89,22 @@ Production must set an HTTPS origin (no path, credentials, query or fragment).
 The news list displays server-supplied metadata and attribution, distinguishes
 stale/error/disabled states, and opens validated publisher HTTPS links in the
 external handler. No article scraping or secondary news provider is added.
-Source rights still need review before public distribution. The backend remains
-opt-in; a disabled news service is shown as such.
+Source rights still need review before public distribution. General news is
+hidden by default in the mobile app: no tab, home preview, or home news
+requests. A direct news route redirects home while disabled. KAP company
+disclosures are independent and unchanged.
+
+To enable news in a development or future licensed release, set
+`EXPO_PUBLIC_NEWS_ENABLED=true` before starting or rebuilding the app
+and configure the backend news sources separately. Only the exact value
+`true` enables the mobile feature. This is a public build-time flag,
+not an authorization mechanism. Leave it unset or false for the initial
+release; leave backend news sources off as well.
+
+The settings page shows the configured application version, safe manual API
+health verification with its completion time, and data scope. A healthy API
+response does not guarantee fresh market data. No account or credentials
+are introduced.
 
 ## Verification
 

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, FlatList, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
+import { Redirect } from "expo-router";
+import { newsEnabled } from "../../config/features";
 import { getNews } from "../../api/client";
 import { userErrorMessage } from "../../api/transport";
 import ScreenState from "../../components/ScreenState";
@@ -9,7 +11,11 @@ import type { NewsItem, NewsResponse } from "../../models/news";
 import { isSafeNewsLink, parseNewsResponse } from "../../models/newsValidation";
 import { colors, radius, spacing } from "../../theme/tokens";
 
-export default function News() {
+export default function NewsRoute() {
+  return newsEnabled ? <News /> : <Redirect href="/" />;
+}
+
+function News() {
   const [report, setReport] = useState<NewsResponse | null>(null);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
